@@ -1,6 +1,7 @@
 import { useState, useEffect, useRef, useCallback, lazy, Suspense } from 'react';
 import { Moon, Sun, Check, Copy, Keyboard, Info, Link2, Trophy } from 'lucide-react';
 import TypeDock from './components/TypeDock';
+import ProjectBrief from './components/ProjectBrief';
 import PreviewArea from './components/PreviewArea';
 import ViewMenu from './components/ViewMenu';
 import StudioTeaser from './components/studio/StudioTeaser';
@@ -98,6 +99,7 @@ export default function App() {
   const shared = readShareState();
 
   const [isTuneOpen, setIsTuneOpen] = useState(false);
+  const [briefOpen, setBriefOpen] = useState(true);
   const [isDark, setIsDark] = useState(() =>
     window.matchMedia?.('(prefers-color-scheme: dark)').matches ?? false
   );
@@ -290,7 +292,7 @@ export default function App() {
       // Studios own the keyboard while they're open.
       if (studio) return;
       const tag = e.target.tagName?.toLowerCase();
-      if (tag === 'input' || tag === 'textarea' || e.target.isContentEditable) return;
+      if (['input', 'textarea', 'select', 'button', 'a'].includes(tag) || e.target.isContentEditable || e.target.closest('[role="dialog"]')) return;
       if (e.metaKey || e.ctrlKey || e.altKey) return;
 
       const tabIndex = TABS.findIndex((_, i) => e.key === String(i + 1));
@@ -448,7 +450,7 @@ ${rule('.body', secondaryFont, secondaryControls, bodyLineHeight)}`;
       </Presence>
 
       {booted && !studio && (
-      <div className="w-screen min-h-[100dvh] lg:h-screen flex flex-col lg:flex-row bg-background overflow-y-auto overflow-x-hidden lg:overflow-hidden relative font-sans text-foreground">
+      <div data-brief-open={briefOpen} className="w-screen min-h-[100dvh] lg:h-screen lg:pl-[340px] flex flex-col lg:flex-row bg-background overflow-y-auto overflow-x-hidden lg:overflow-hidden relative font-sans text-foreground">
 
         <FontInfoPanel font={infoFont} onClose={() => setInfoFont(null)} />
 
@@ -622,6 +624,18 @@ ${rule('.body', secondaryFont, secondaryControls, bodyLineHeight)}`;
         >
           {fontToast}
         </Presence>
+
+        <ProjectBrief
+          open={briefOpen} setOpen={setBriefOpen}
+          mood={mood} setMood={setMood} pool={filteredFonts}
+          primaryFont={primaryFont} secondaryFont={secondaryFont}
+          primaryLocked={primaryLocked} secondaryLocked={secondaryLocked}
+          onApply={pair => {
+            applyPair(pair.heading, pair.body);
+            setPairReason(pair.reasons[0]);
+          }}
+          onMotion={() => openStudio('animate')}
+        />
 
         <TypeDock
           sampleText={sampleText} setSampleText={setSampleText}

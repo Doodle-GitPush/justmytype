@@ -105,3 +105,25 @@ Google Fonts requests.
 ## Stack
 
 React 19 · Vite 7 · Tailwind v4 (CSS-first `@theme`) · shadcn/Radix · GSAP 3
+
+## Match a project brief
+
+Use the **Font matchmaker** panel to describe the project, choose its surface,
+language subset and creative direction, then select **Find my font pairs**.
+Preview a recommendation in the existing editor; Tune filters and font locks
+constrain the shortlist. **From brief** infers a mood from supported keywords.
+Recommendations explain their reasoning; they are metadata heuristics rather
+than measured quality scores. The existing Generate Pair flow remains available
+for exploratory combinations. Open **Bring your pair to life** to use the
+existing animation studio with the selected fonts.
+
+## Agent integration
+
+```sh
+node scripts/recommend-fonts.mjs --brief "A friendly software dashboard" --project product --limit 3
+node --test tests/recommendations.test.mjs
+```
+
+The CLI returns versioned JSON with font weights, CSS, loading URLs and reasons.
+The panel also offers **Agent JSON** for a selected recommendation.
+See [the agent guide](docs/agent-fonts.md) for the contract and limitations.
