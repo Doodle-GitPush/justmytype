@@ -140,7 +140,7 @@ export default function ViewMenu({ activeTab, setActiveTab, corner = 28 }) {
                the left, away from the bar. */
             onPointerEnter={onEnter}
             onPointerLeave={onLeave}
-            className="hidden lg:block fixed right-[calc(50%+162px)] bottom-6 z-40"
+            className="hidden lg:block fixed right-[calc(50%+332px)] bottom-6 z-40"
             style={{ width: open ? PANEL_W : pillW, height: PILL_H }}
         >
             {/* The one surface that morphs between pill and panel. */}

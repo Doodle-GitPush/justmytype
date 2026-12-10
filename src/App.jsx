@@ -99,7 +99,7 @@ export default function App() {
   const shared = readShareState();
 
   const [isTuneOpen, setIsTuneOpen] = useState(false);
-  const [briefOpen, setBriefOpen] = useState(true);
+  const [briefOpen, setBriefOpen] = useState(false);
   const [isDark, setIsDark] = useState(() =>
     window.matchMedia?.('(prefers-color-scheme: dark)').matches ?? false
   );
@@ -290,7 +290,7 @@ export default function App() {
     const handler = (e) => {
       if (!bootedRef.current) return;
       // Studios own the keyboard while they're open.
-      if (studio) return;
+      if (studio || briefOpen) return;
       const tag = e.target.tagName?.toLowerCase();
       if (['input', 'textarea', 'select', 'button', 'a'].includes(tag) || e.target.isContentEditable || e.target.closest('[role="dialog"]')) return;
       if (e.metaKey || e.ctrlKey || e.altKey) return;
@@ -322,7 +322,7 @@ export default function App() {
     };
     window.addEventListener('keydown', handler);
     return () => window.removeEventListener('keydown', handler);
-  }, [generateRandomPair, activeTab, studio]);
+  }, [generateRandomPair, activeTab, studio, briefOpen]);
 
   // ── Copy CSS ────────────────────────────────────────
   const handleCopyCss = async () => {
@@ -450,7 +450,7 @@ ${rule('.body', secondaryFont, secondaryControls, bodyLineHeight)}`;
       </Presence>
 
       {booted && !studio && (
-      <div data-brief-open={briefOpen} className="w-screen min-h-[100dvh] lg:h-screen lg:pl-[340px] flex flex-col lg:flex-row bg-background overflow-y-auto overflow-x-hidden lg:overflow-hidden relative font-sans text-foreground">
+      <div className="w-screen min-h-[100dvh] lg:h-screen flex flex-col lg:flex-row bg-background overflow-y-auto overflow-x-hidden lg:overflow-hidden relative font-sans text-foreground">
 
         <FontInfoPanel font={infoFont} onClose={() => setInfoFont(null)} />
 

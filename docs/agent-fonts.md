@@ -12,7 +12,7 @@ Stdout contains a JSON object with `schemaVersion: 1`, `pairs`, and `warnings`. 
 
 Use the first pair as a starting point; inspect alternatives against the project's real content. Include the stylesheet and CSS in the project, then verify fonts actually load. Both faces must cover the requested language subset, but subsets do not guarantee every character. Verify exact glyphs and licenses before delivery. Uploaded and locally bundled fonts are excluded from this portable handoff.
 
-The UI's Project Brief panel calls the same pure ranking function (`src/lib/recommendations.mjs`). Its Agent JSON button copies a single pair payload with the same versioned fields. UI filters and locked fonts also constrain recommendations.
+The UI's Match a brief dialog calls the same pure ranking function (`src/lib/recommendations.mjs`). Its Agent JSON button copies a single pair payload with the same versioned fields. UI filters and locked fonts also constrain recommendations.
 
 This is metadata-based ranking, not an AI service. Brief keywords infer one mood; explicit mood selection overrides inference. Scores combine role suitability, project fit, mood, structural contrast, available styles, and a small popularity prior. Scores are relative ranking values, never confidence percentages. Body candidates must be text faces with regular weight; display-only body fonts are excluded. Shortlists prefer distinct headings and bodies. Unsupported or impossible requirements are reported rather than relaxed.
 

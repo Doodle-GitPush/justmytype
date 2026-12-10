@@ -1,5 +1,6 @@
 import { useState } from 'react';
 import { ArrowUpRight, Check, Copy, Sparkles } from 'lucide-react';
+import { Dialog, DialogTrigger, DialogContent, DialogTitle, DialogDescription } from './ui/dialog';
 import { FONT_METADATA } from '../data/fonts';
 import { loadFont } from '../lib/fontLoader';
 import { MOODS } from '../lib/pairing';
@@ -34,15 +35,18 @@ export default function ProjectBrief({ open, setOpen, mood, setMood, pool, prima
   };
   const field = 'w-full rounded-xl border border-border bg-background px-3 py-2.5 text-sm focus-visible:outline-2 focus-visible:outline-primary';
   return (
-    <aside aria-label="Font matchmaker" className="project-brief shrink-0 border-b lg:border-b-0 lg:border-r border-border bg-background px-6 py-7 lg:fixed lg:inset-y-0 lg:left-0 lg:w-[340px] lg:overflow-y-auto z-40">
-      <a href="/" className="text-xl font-bold tracking-tight">justmytype<span className="text-primary">.</span></a>
-      <button className="lg:hidden float-right text-sm text-primary py-1" aria-expanded={open} aria-controls="project-brief-fields" onClick={() => setOpen(!open)}>{open ? 'Hide brief' : 'Edit brief'}</button>
-      <div id="project-brief-fields" className={open ? '' : 'hidden lg:block'}>
-      <div className="mt-8 mb-6">
-        <p className="text-xs uppercase tracking-[0.18em] font-semibold text-primary mb-2">The font matchmaker</p>
-        <h1 className="text-3xl font-medium tracking-tight leading-tight">Good type starts<br />with your idea.</h1>
-        <p className="text-sm text-muted-foreground leading-relaxed mt-3">Tell us what you’re designing. Find two voices that work together.</p>
-      </div>
+    <Dialog open={open} onOpenChange={setOpen}>
+      <DialogTrigger asChild>
+        <button className="fixed left-3 top-3 lg:left-6 lg:top-6 z-40 flex h-9 items-center gap-2 rounded-full border border-border bg-background/90 px-3.5 text-sm font-medium shadow-sm backdrop-blur hover:bg-muted">
+          <Sparkles size={15} className="text-primary" />Match a brief
+        </button>
+      </DialogTrigger>
+      <DialogContent className="block w-[calc(100%_-_24px)] max-w-xl max-h-[85dvh] overflow-y-auto rounded-2xl p-6 sm:p-8">
+        <div className="mb-6 pr-4">
+          <p className="text-xs uppercase tracking-[0.18em] font-semibold text-primary mb-3">The font matchmaker</p>
+          <DialogTitle className="text-3xl font-medium leading-tight">Good type starts with your idea.</DialogTitle>
+          <DialogDescription className="text-sm leading-relaxed mt-3">Tell us what you’re designing. Find two voices that work together.</DialogDescription>
+        </div>
       <form onSubmit={e => { findMatches(e); setResultSignature(signature); }} className="space-y-4">
         <label className="block text-sm font-medium">Your project brief
           <textarea maxLength={1000} rows={3} value={brief} onChange={e => { setBrief(e.target.value); invalidate(); }} placeholder="A warm, editorial website for an independent architecture studio…" className={`${field} mt-2 resize-y`} />
@@ -74,7 +78,7 @@ export default function ProjectBrief({ open, setOpen, mood, setMood, pool, prima
             <p style={{ fontFamily: `'${p.body}', sans-serif` }} className="text-sm mt-1">Paired with {p.body}</p>
             <p className="text-xs leading-relaxed text-muted-foreground mt-3">{p.reasons.slice(0, 3).join(' ')}</p>
             <div className="flex items-center gap-4 mt-3">
-              <button onClick={() => { onApply(p); if (window.innerWidth < 1024) { setOpen(false); setTimeout(() => document.getElementById('jmt-preview-area')?.scrollIntoView({ block: 'start' }), 50); } }} className="text-sm font-semibold text-primary flex items-center gap-1">Preview pair <ArrowUpRight size={14} /></button>
+              <button onClick={() => { onApply(p); setOpen(false); }} className="text-sm font-semibold text-primary flex items-center gap-1">Preview pair <ArrowUpRight size={14} /></button>
               <button onClick={() => copy(p, i)} className="text-xs text-muted-foreground flex items-center gap-1" aria-label={`Copy agent JSON for ${p.heading} and ${p.body}`}>{copied === i ? <Check size={13} /> : <Copy size={13} />}{copied === i ? 'Copied' : 'Agent JSON'}</button>
             </div>
           </article>;
@@ -82,10 +86,10 @@ export default function ProjectBrief({ open, setOpen, mood, setMood, pool, prima
         {error && <p role="alert" className="text-sm text-destructive mt-3">{error}</p>}
       </section>
       <div className="mt-7 pt-5 border-t border-border">
-        <button onClick={onMotion} className="text-sm font-medium flex items-center justify-between w-full">Bring your pair to life <ArrowUpRight size={16} /></button>
+        <button onClick={() => { setOpen(false); onMotion(); }} className="text-sm font-medium flex items-center justify-between w-full">Bring your pair to life <ArrowUpRight size={16} /></button>
         <p className="text-xs text-muted-foreground mt-1">Open the existing motion studio with your fonts.</p>
       </div>
-      </div>
-    </aside>
+      </DialogContent>
+    </Dialog>
   );
 }

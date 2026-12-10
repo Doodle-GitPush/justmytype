@@ -375,7 +375,7 @@ export default function TypeDock({
     return (
         <div
             ref={dockRef}
-            className="type-dock fixed inset-x-0 lg:left-[340px] bottom-0 z-40 flex flex-col items-center gap-3 px-3 sm:px-4 pb-[calc(env(safe-area-inset-bottom)+78px)] lg:pb-6 pointer-events-none"
+            className="fixed inset-x-0 bottom-0 z-40 flex flex-col items-center gap-3 px-3 sm:px-4 pb-[calc(env(safe-area-inset-bottom)+78px)] lg:pb-6 pointer-events-none"
         >
 
             {/* The pairing itself — centered above the bar, not tucked in a

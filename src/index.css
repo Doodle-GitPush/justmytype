@@ -443,8 +443,3 @@
   from { transform: translateY(8px); opacity: 0; }
   to { transform: translateY(0); opacity: 1; }
 }
-
-/* Keep the project form unobscured by preview controls on narrow screens. */
-@media (max-width: 1023px) {
-  [data-brief-open="true"] .type-dock { display: none; }
-}

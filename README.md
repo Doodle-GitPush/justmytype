@@ -108,7 +108,7 @@ React 19 · Vite 7 · Tailwind v4 (CSS-first `@theme`) · shadcn/Radix · GSAP 3
 
 ## Match a project brief
 
-Use the **Font matchmaker** panel to describe the project, choose its surface,
+Open **Match a brief** to describe the project, choose its surface,
 language subset and creative direction, then select **Find my font pairs**.
 Preview a recommendation in the existing editor; Tune filters and font locks
 constrain the shortlist. **From brief** infers a mood from supported keywords.
@@ -125,5 +125,5 @@ node --test tests/recommendations.test.mjs
 ```
 
 The CLI returns versioned JSON with font weights, CSS, loading URLs and reasons.
-The panel also offers **Agent JSON** for a selected recommendation.
+The dialog also offers **Agent JSON** for a selected recommendation.
 See [the agent guide](docs/agent-fonts.md) for the contract and limitations.
