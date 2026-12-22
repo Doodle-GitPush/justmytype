@@ -1,5 +1,7 @@
 import { useState, useMemo, useEffect, useRef, useLayoutEffect } from 'react';
-import { X, Filter, XCircle, Lock, Unlock, Upload, Wand2, Shuffle, Newspaper, Terminal, Smile, Gem, Radio, BookType, Type } from 'lucide-react';
+import { X, Filter, XCircle, Lock, Unlock, Upload, Wand2, Shuffle, Newspaper, Terminal, Smile, Gem, Radio, Type, Eye, RotateCcw } from 'lucide-react';
+import { TABS } from '../data/constants';
+import { SAMPLE } from '../data/content';
 import StudioLauncher from './StudioLauncher';
 import { MOODS } from '../lib/pairing';
 import MagneticSelect from './MagneticSelect';
@@ -145,9 +147,11 @@ export default function TypeDock({
     onOpenStudio,
     mood, setMood,
     pairReason,
+    activeTab, setActiveTab,
 }) {
+    const view = TABS.find(t => t.id === activeTab) ?? TABS[0];
+    const ViewIcon = view.icon;
     const dockRef = useRef(null);
-    const textareaRef = useRef(null);
     const spinRef = useRef(null);
     const fontFileRef = useRef(null);
     const tuneContentRef = useRef(null);
@@ -252,13 +256,6 @@ export default function TypeDock({
         }
     };
 
-    // Auto-grow the textarea with content, capped so it can't swallow the screen.
-    useEffect(() => {
-        const el = textareaRef.current;
-        if (!el) return;
-        el.style.height = 'auto';
-        el.style.height = `${Math.min(el.scrollHeight, 160)}px`;
-    }, [sampleText]);
 
     // Click outside the dock closes the Tune drawer. Radix Popover renders
     // its content in a portal on document.body, not inside dockRef's DOM
@@ -334,7 +331,7 @@ export default function TypeDock({
     return (
         <div
             ref={dockRef}
-            className="fixed inset-x-0 bottom-0 z-40 flex flex-col items-center gap-3 px-3 sm:px-4 pb-[calc(env(safe-area-inset-bottom)+78px)] lg:pb-7 pointer-events-none"
+            className="fixed inset-x-0 bottom-0 z-40 flex flex-col items-center gap-3 px-3 sm:px-4 pb-[calc(env(safe-area-inset-bottom)+20px)] lg:pb-7 pointer-events-none"
         >
             {/* The Typeface panel: the pair, your text, mood, filters and
                 each face's settings. It grows up out of the dock and is
@@ -378,27 +375,63 @@ export default function TypeDock({
                         </div>
                         <p className="text-[11.5px] text-muted-foreground px-1 mb-5 min-h-[1em]">{pairReason}</p>
 
-                        <Section icon={Type} title="Your text">
-                            <div className="flex items-start gap-1 rounded-2xl border border-border bg-background px-3 py-2">
-                                <textarea
-                                    ref={textareaRef}
-                                    rows={1}
-                                    value={sampleText}
-                                    onChange={(e) => setSampleText(e.target.value)}
-                                    placeholder="Type your own text…"
-                                    aria-label="Sample text"
-                                    className="flex-1 resize-none bg-transparent outline-none text-[14px] text-foreground placeholder:text-muted-foreground/60 leading-relaxed py-1 max-h-[160px] scrollbar-hide"
-                                />
-                                {sampleText && (
-                                    <button
-                                        onClick={() => setSampleText('')}
-                                        aria-label="Clear sample text"
-                                        className="shrink-0 w-8 h-8 rounded-full flex items-center justify-center text-muted-foreground hover:bg-muted hover:text-foreground transition-colors"
-                                    >
-                                        <X size={14} />
-                                    </button>
-                                )}
+                        <Section icon={Eye} title="View">
+                            <div role="radiogroup" aria-label="Preview mode" className="grid grid-cols-4 gap-1.5">
+                                {TABS.map((t, i) => {
+                                    const Icon = t.icon;
+                                    const on = t.id === activeTab;
+                                    return (
+                                        <button
+                                            key={t.id}
+                                            role="radio"
+                                            aria-checked={on}
+                                            onClick={() => setActiveTab(t.id)}
+                                            title={`${t.label} (${i + 1})`}
+                                            className={cn(
+                                                "h-[54px] rounded-2xl border flex flex-col items-center justify-center gap-1 text-[11.5px] font-medium transition-colors",
+                                                on ? "bg-foreground text-background border-foreground" : "bg-background text-foreground/80 border-border hover:border-foreground/30 hover:text-foreground"
+                                            )}
+                                        >
+                                            <Icon size={15} />
+                                            {t.label}
+                                        </button>
+                                    );
+                                })}
                             </div>
+                        </Section>
+
+                        <Section
+                            icon={Type}
+                            title="Your text"
+                            aside={sampleText && sampleText !== SAMPLE.title && (
+                                <button onClick={() => setSampleText(SAMPLE.title)} className="flex items-center gap-1 text-[11px] text-muted-foreground hover:text-foreground">
+                                    <RotateCcw size={11} /> Reset
+                                </button>
+                            )}
+                        >
+                            <button
+                                onClick={() => {
+                                    // For touch, where there's no keyboard to start typing with:
+                                    // back to Focus, panel closed, caret in the headline.
+                                    setActiveTab('focus');
+                                    setIsTuneOpen(false);
+                                    setTimeout(() => {
+                                        const el = document.querySelector('[data-ambient-edit]');
+                                        if (!el) return;
+                                        el.focus();
+                                        const r = document.createRange();
+                                        r.selectNodeContents(el);
+                                        window.getSelection().removeAllRanges();
+                                        window.getSelection().addRange(r);
+                                    }, 450);
+                                }}
+                                className="mb-2 h-9 px-4 rounded-full border border-border bg-background text-[12.5px] font-medium text-foreground hover:border-foreground/30 transition-colors"
+                            >
+                                Edit the text now
+                            </button>
+                            <p className="text-[12px] leading-relaxed text-muted-foreground px-1">
+                                Just start typing — anywhere, in any view — and the specimen becomes your words. Paste to drop in a whole line, click the headline to edit it in place, and press Enter when you’re done (Shift+Enter for a new line).
+                            </p>
                         </Section>
 
                         <Section icon={Wand2} title="New Pair mood">
@@ -531,14 +564,14 @@ export default function TypeDock({
                 <button
                     onClick={() => setIsTuneOpen(v => !v)}
                     aria-expanded={isTuneOpen}
-                    aria-label="Typeface — the pair, your text, filters and settings"
+                    aria-label={`Typeface — view (${view.label}), the pair, filters and settings`}
                     className={cn(
                         "h-10 pl-1 pr-4 rounded-full flex items-center gap-2 border transition-all active:scale-95",
                         isTuneOpen ? "bg-foreground text-background border-foreground" : "bg-card text-foreground border-border hover:border-foreground/30"
                     )}
                 >
                     <span className={cn("w-8 h-8 rounded-full flex items-center justify-center", isTuneOpen ? "bg-background text-foreground" : "bg-foreground text-background")}>
-                        <BookType size={14} />
+                        <ViewIcon size={14} />
                     </span>
                     <span className="text-[13.5px] font-semibold">Typeface</span>
                 </button>

@@ -137,18 +137,22 @@ export default function FocusPreview({ primaryFont, secondaryFont, pControls, sC
           spellCheck={false}
           role="textbox"
           aria-label="Preview text"
-          title="Click to edit"
+          title="Click to edit — or just start typing"
+          data-ambient-edit
           onInput={(e) => onTextChange?.(e.currentTarget.textContent)}
+          onBlur={(e) => { if (!e.currentTarget.textContent.trim()) onTextChange?.(''); }}
           onKeyDown={(e) => {
-            // Plain line break, not a nested <div> — keeps textContent (and
-            // sizeFor's length check) reading the same plain string the dock
-            // textarea would produce for the same input.
+            if (e.key === 'Escape') { e.currentTarget.blur(); return; }
+            // Enter finishes, like everywhere else; Shift+Enter is a new
+            // line — a plain break, not a nested <div>, so textContent (and
+            // sizeFor's length check) reads as one plain string.
             if (e.key === 'Enter') {
               e.preventDefault();
-              document.execCommand('insertLineBreak');
+              if (e.shiftKey) document.execCommand('insertLineBreak');
+              else e.currentTarget.blur();
             }
           }}
-          className="w-full tracking-tight text-foreground [text-wrap:balance] hyphens-none outline-none cursor-text rounded-lg"
+          className="w-full tracking-tight text-foreground [text-wrap:balance] hyphens-none outline-none cursor-text rounded-lg caret-foreground"
           style={{
             fontFamily: stack(shown.primaryFont),
             fontWeight: shown.pWeight,

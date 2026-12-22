@@ -3,7 +3,6 @@ import { Moon, Sun, Check, Copy, Keyboard, Info, Link2, Trophy } from 'lucide-re
 import TypeDock from './components/TypeDock';
 import ProjectBrief from './components/ProjectBrief';
 import PreviewArea from './components/PreviewArea';
-import ViewMenu from './components/ViewMenu';
 import StudioTeaser from './components/studio/StudioTeaser';
 import FontInfoPanel from './components/FontInfoPanel';
 import AchievementsPanel from './components/AchievementsPanel';
@@ -33,9 +32,9 @@ const StudioHome = lazy(() => import('./components/studio/StudioHome'));
 
 const SHORTCUTS = [
   { keys: ['Space'], label: 'Generate new pair (next candidate in Compare)' },
-  { keys: ['L'], label: 'Lock / unlock primary font' },
-  { keys: ['K'], label: 'Lock / unlock secondary font' },
-  { keys: ['D'], label: 'Toggle dark mode' },
+  { keys: ['A–Z'], label: 'Start typing anywhere to make it your text' },
+  { keys: ['⌘V'], label: 'Paste anywhere to use that text' },
+  { keys: ['Enter'], label: 'Finish typing (Shift+Enter for a new line)' },
   { keys: ['1'], label: 'Focus preview' },
   { keys: ['2'], label: 'Article preview' },
   { keys: ['3'], label: 'Hero preview' },
@@ -285,6 +284,59 @@ export default function App() {
     track('generate', { fonts: [heading, body], mood });
   }, [primaryLocked, secondaryLocked, primaryFont, secondaryFont, filteredFonts, mood]);
 
+  // ── Ambient text editing ────────────────────────────
+  // There's no text box: the specimen is the text. Start typing anywhere
+  // and it becomes your words; paste anywhere to drop a line in. In Focus
+  // the headline itself takes the keystrokes (with a real caret); other
+  // views start a new line of text, with a small "Typing" note until
+  // Enter, Esc or a click elsewhere.
+  const [typing, setTyping] = useState(false);
+  const typingRef = useRef(false);
+  useEffect(() => { typingRef.current = typing; }, [typing]);
+  const isSample = (t) => !t || t === SAMPLE.title;
+
+  const startTyping = useCallback((char) => {
+    const el = activeTab === 'focus' && document.querySelector('[data-ambient-edit]');
+    if (el) {
+      el.focus();
+      const range = document.createRange();
+      range.selectNodeContents(el);
+      // Over the sample text, the first key replaces it; over your own, it carries on.
+      if (!isSample(sampleText)) range.collapse(false);
+      const sel = window.getSelection();
+      sel.removeAllRanges();
+      sel.addRange(range);
+      document.execCommand('insertText', false, char);
+      return;
+    }
+    // No caret to show where you are, so a fresh burst of typing starts a
+    // fresh line rather than tacking onto the old one.
+    setSampleText(char);
+    setTyping(true);
+  }, [activeTab, sampleText]);
+
+  useEffect(() => {
+    if (!typing) return undefined;
+    const stop = () => setTyping(false);
+    window.addEventListener('pointerdown', stop);
+    return () => window.removeEventListener('pointerdown', stop);
+  }, [typing]);
+  useEffect(() => { setTyping(false); }, [activeTab, studio]);
+
+  useEffect(() => {
+    const onPaste = (e) => {
+      if (studio || briefOpen) return;
+      const tag = e.target.tagName?.toLowerCase();
+      if (['input', 'textarea', 'select'].includes(tag) || e.target.isContentEditable) return;
+      const text = e.clipboardData?.getData('text/plain')?.replace(/\s+/g, ' ').trim();
+      if (!text) return;
+      e.preventDefault();
+      setSampleText(text.slice(0, 240));
+    };
+    window.addEventListener('paste', onPaste);
+    return () => window.removeEventListener('paste', onPaste);
+  }, [studio, briefOpen]);
+
   // ── Keyboard shortcuts ──────────────────────────────
   useEffect(() => {
     const handler = (e) => {
@@ -294,6 +346,15 @@ export default function App() {
       const tag = e.target.tagName?.toLowerCase();
       if (['input', 'textarea', 'select', 'button', 'a'].includes(tag) || e.target.isContentEditable || e.target.closest('[role="dialog"]')) return;
       if (e.metaKey || e.ctrlKey || e.altKey) return;
+
+      // Mid-typing (outside Focus), every key belongs to the text.
+      if (typingRef.current) {
+        e.preventDefault();
+        if (e.key === 'Enter' || e.key === 'Escape') setTyping(false);
+        else if (e.key === 'Backspace') setSampleText((t) => t.slice(0, -1));
+        else if (e.key.length === 1) setSampleText((t) => t + e.key);
+        return;
+      }
 
       const tabIndex = TABS.findIndex((_, i) => e.key === String(i + 1));
       if (tabIndex !== -1) { setActiveTab(TABS[tabIndex].id); return; }
@@ -307,9 +368,6 @@ export default function App() {
           e.preventDefault();
           generateRandomPair();
           break;
-        case 'l': case 'L': setPrimaryLocked(v => !v); break;
-        case 'k': case 'K': setSecondaryLocked(v => !v); break;
-        case 'd': case 'D': setIsDark(v => !v); break;
         case '?': setShowShortcuts(v => !v); break;
         case 'Escape':
           setShowShortcuts(false);
@@ -317,12 +375,18 @@ export default function App() {
           setIsTuneOpen(false);
           setInfoMenuOpen(false);
           break;
-        default: break;
+        default:
+          // Any other visible character starts typing.
+          if (e.key.length === 1 && e.key.trim()) {
+            e.preventDefault();
+            startTyping(e.key);
+          }
+          break;
       }
     };
     window.addEventListener('keydown', handler);
     return () => window.removeEventListener('keydown', handler);
-  }, [generateRandomPair, activeTab, studio, briefOpen]);
+  }, [generateRandomPair, activeTab, studio, briefOpen, startTyping]);
 
   // ── Copy CSS ────────────────────────────────────────
   const handleCopyCss = async () => {
@@ -524,27 +588,6 @@ ${rule('.body', secondaryFont, secondaryControls, bodyLineHeight)}`;
           </div>
         </header>
 
-        {/* Mobile tab bar */}
-        <nav className="lg:hidden fixed bottom-0 left-0 w-full bg-background/90 backdrop-blur-md border-t border-border z-40 px-2 py-2">
-          <div className="flex items-center justify-center gap-1 overflow-x-auto scrollbar-hide max-w-md mx-auto">
-            {TABS.map((tab) => {
-              const isActive = tab.id === activeTab;
-              const Icon = tab.icon;
-              return (
-                <button
-                  key={tab.id}
-                  onClick={() => setActiveTab(tab.id)}
-                  aria-current={isActive ? 'page' : undefined}
-                  className={`flex-1 flex flex-col items-center justify-center gap-1 py-1.5 px-1 rounded-xl transition-colors ${isActive ? 'text-primary bg-primary/10' : 'text-muted-foreground hover:bg-muted/50'}`}
-                >
-                  <Icon size={18} />
-                  <span className="text-[10px] font-medium">{tab.label}</span>
-                </button>
-              );
-            })}
-          </div>
-        </nav>
-
         {/* Desktop floating actions */}
         <div className="hidden lg:flex absolute top-6 right-8 items-center gap-3 z-50">
           {/* Font details — one button for two fonts, so it picks which. */}
@@ -637,6 +680,13 @@ ${rule('.body', secondaryFont, secondaryControls, bodyLineHeight)}`;
           onMotion={() => openStudio('animate')}
         />
 
+        {typing && (
+          <div role="status" className="fixed left-1/2 -translate-x-1/2 bottom-[76px] lg:bottom-[84px] z-40 flex items-center gap-2 h-7 px-3 rounded-full bg-card border border-border text-[11.5px] text-muted-foreground pointer-events-none">
+            <span className="w-[2px] h-3 bg-foreground animate-pulse" />
+            Typing · <span className="text-foreground">Enter</span> to finish
+          </div>
+        )}
+
         <TypeDock
           sampleText={sampleText} setSampleText={setSampleText}
           primaryFont={primaryFont} setPrimaryFont={setPrimaryFont}
@@ -654,6 +704,7 @@ ${rule('.body', secondaryFont, secondaryControls, bodyLineHeight)}`;
           pairReason={pairReason}
           onFontAdded={handleFontAdded}
           onOpenStudio={openStudio}
+          activeTab={activeTab} setActiveTab={setActiveTab}
         />
 
         <PreviewArea
@@ -665,7 +716,6 @@ ${rule('.body', secondaryFont, secondaryControls, bodyLineHeight)}`;
           revealKey={revealKey}
         />
 
-        <ViewMenu activeTab={activeTab} setActiveTab={setActiveTab} corner={28} />
 
         <StudioTeaser
           trigger={revealKey}
