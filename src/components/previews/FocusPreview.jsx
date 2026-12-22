@@ -18,10 +18,10 @@ const DEFAULT_SIZE = 24;
  */
 const sizeFor = (len, size) => {
   const scale = size / DEFAULT_SIZE;
-  if (len > 70) return `clamp(${20 * scale}px,${3.2 * scale}vw,${36 * scale}px)`;
-  if (len > 40) return `clamp(${24 * scale}px,${3.8 * scale}vw,${46 * scale}px)`;
-  if (len > 20) return `clamp(${30 * scale}px,${5.5 * scale}vw,${72 * scale}px)`;
-  return `clamp(${44 * scale}px,${9 * scale}vw,${140 * scale}px)`;
+  if (len > 70) return `clamp(${18 * scale}px,${2.7 * scale}vw,${30 * scale}px)`;
+  if (len > 40) return `clamp(${21 * scale}px,${3.2 * scale}vw,${38 * scale}px)`;
+  if (len > 20) return `clamp(${26 * scale}px,${4.6 * scale}vw,${60 * scale}px)`;
+  return `clamp(${38 * scale}px,${7.6 * scale}vw,${118 * scale}px)`;
 };
 
 const ALIGN_KEY = 'jmt:focus-align';
@@ -124,7 +124,7 @@ export default function FocusPreview({ primaryFont, secondaryFont, pControls, sC
           them. Each label starts at a fixed point either side of the
           centre; a long font name runs on to the right and truncates
           rather than shifting anything. */}
-      <div className="absolute inset-x-0 top-8 sm:top-[14vh] flex justify-center px-4 text-[13px] sm:text-[14px] whitespace-nowrap pointer-events-none">
+      <div className="absolute inset-x-0 top-8 sm:top-[14vh] flex justify-center px-4 text-[12px] sm:text-[12.5px] whitespace-nowrap pointer-events-none">
         <div className="grid grid-cols-2 gap-6 sm:gap-10 w-full max-w-[440px]">
           <span className="min-w-0 truncate"><span className="text-muted-foreground/70">Heading</span><span className="ml-1.5 text-foreground/60">{shown.primaryFont}</span></span>
           <span className="min-w-0 truncate"><span className="text-muted-foreground/70">Subtext</span><span className="ml-1.5 text-foreground/60">{shown.secondaryFont}</span></span>
@@ -165,11 +165,11 @@ export default function FocusPreview({ primaryFont, secondaryFont, pControls, sC
 
         <div
           ref={subRef}
-          className="w-full mt-6 sm:mt-8 text-foreground [text-wrap:balance]"
+          className="w-full mt-5 sm:mt-6 text-foreground [text-wrap:balance]"
           style={{
             fontFamily: stack(shown.secondaryFont),
             fontWeight: shown.sWeight,
-            fontSize: `${sControls.size}px`,
+            fontSize: `${sControls.size * 0.94}px`,
             lineHeight: bodyLineHeight,
             letterSpacing: `${sControls.ls}em`,
             ...fxStyle(shown.secondaryFont, sControls),
@@ -178,7 +178,7 @@ export default function FocusPreview({ primaryFont, secondaryFont, pControls, sC
           {SAMPLE.lead}
         </div>
 
-        <div role="radiogroup" aria-label="Text alignment" className="self-center mt-10 sm:mt-12 flex items-center gap-1 p-1 rounded-full bg-card border border-border">
+        <div role="radiogroup" aria-label="Text alignment" className="self-center mt-8 sm:mt-10 flex items-center gap-1 p-1 rounded-full bg-card border border-border">
           {ALIGNS.map(({ id, label, Icon }) => (
             <button
               key={id}
@@ -188,11 +188,11 @@ export default function FocusPreview({ primaryFont, secondaryFont, pControls, sC
               aria-label={label}
               onClick={() => setAlign(id)}
               className={cn(
-                'w-14 h-9 rounded-full flex items-center justify-center transition-colors',
+                'w-11 h-8 rounded-full flex items-center justify-center transition-colors',
                 align === id ? 'bg-foreground text-background' : 'text-foreground hover:bg-muted'
               )}
             >
-              <Icon size={18} strokeWidth={1.75} />
+              <Icon size={15} strokeWidth={1.75} />
             </button>
           ))}
         </div>

@@ -362,7 +362,7 @@ export default function TypeDock({
                         }}
                     >
                         <div className="flex items-center justify-between mb-4">
-                            <span className="text-[15px] font-semibold text-foreground">Typeface</span>
+                            <span className="text-[14px] font-semibold text-foreground">Typeface</span>
                             <button
                                 onClick={() => setIsTuneOpen(false)}
                                 aria-label="Close typeface panel"
@@ -527,27 +527,27 @@ export default function TypeDock({
 
             {/* The dock: two pills, as in the brief — Typeface opens the
                 panel above, New Pair rolls a new pairing — and the studio. */}
-            <div data-bar className="pointer-events-auto flex items-center gap-2.5">
+            <div data-bar className="pointer-events-auto flex items-center gap-2">
                 <button
                     onClick={() => setIsTuneOpen(v => !v)}
                     aria-expanded={isTuneOpen}
                     aria-label="Typeface — the pair, your text, filters and settings"
                     className={cn(
-                        "h-[46px] pl-1.5 pr-5 rounded-full flex items-center gap-2.5 border transition-all active:scale-95",
+                        "h-10 pl-1 pr-4 rounded-full flex items-center gap-2 border transition-all active:scale-95",
                         isTuneOpen ? "bg-foreground text-background border-foreground" : "bg-card text-foreground border-border hover:border-foreground/30"
                     )}
                 >
-                    <span className={cn("w-[34px] h-[34px] rounded-full flex items-center justify-center", isTuneOpen ? "bg-background text-foreground" : "bg-foreground text-background")}>
-                        <BookType size={16} />
+                    <span className={cn("w-8 h-8 rounded-full flex items-center justify-center", isTuneOpen ? "bg-background text-foreground" : "bg-foreground text-background")}>
+                        <BookType size={14} />
                     </span>
-                    <span className="text-[15px] font-semibold">Typeface</span>
+                    <span className="text-[13.5px] font-semibold">Typeface</span>
                 </button>
 
                 <button
                     onClick={handleGenerate}
                     aria-label="New pair"
                     title="New pair (Space)"
-                    className="h-[46px] px-6 rounded-full bg-foreground text-background text-[15px] font-medium flex items-center transition-all hover:opacity-90 active:scale-95"
+                    className="h-10 px-5 rounded-full bg-foreground text-background text-[13.5px] font-medium flex items-center transition-all hover:opacity-90 active:scale-95"
                 >
                     <span ref={spinRef} className="inline-block">New Pair</span>
                 </button>

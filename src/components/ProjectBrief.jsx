@@ -37,8 +37,8 @@ export default function ProjectBrief({ open, setOpen, mood, setMood, pool, prima
   return (
     <Dialog open={open} onOpenChange={setOpen}>
       <DialogTrigger asChild>
-        <button className="fixed left-3 top-3 lg:left-6 lg:top-6 z-40 flex h-9 items-center gap-2 rounded-full border border-border bg-card px-3.5 text-sm font-medium hover:border-foreground/30">
-          <Sparkles size={15} className="text-primary" />Match a brief
+        <button className="fixed left-3 top-3 lg:left-6 lg:top-6 z-40 flex h-8 items-center gap-1.5 rounded-full border border-border bg-card px-3 text-[12.5px] font-medium hover:border-foreground/30">
+          <Sparkles size={13} className="text-primary" />Match a brief
         </button>
       </DialogTrigger>
       <DialogContent className="block w-[calc(100%_-_24px)] max-w-xl max-h-[85dvh] overflow-y-auto rounded-2xl p-6 sm:p-8">

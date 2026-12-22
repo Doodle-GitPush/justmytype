@@ -31,12 +31,12 @@ export default function StudioLauncher({ onOpen }) {
       title={item.teaser}
       /* Same shape as Typeface beside it: a white pill with its icon in a
          black disc. The icon rolls through what's inside. */
-      className="group shrink-0 flex items-center gap-2.5 h-[46px] pl-1.5 pr-1.5 sm:pr-5 rounded-full bg-card text-foreground border border-border transition-all hover:border-foreground/30 active:scale-95"
+      className="group shrink-0 flex items-center gap-2 h-10 pl-1 pr-1 sm:pr-4 rounded-full bg-card text-foreground border border-border transition-all hover:border-foreground/30 active:scale-95"
     >
-      <span className="w-[34px] h-[34px] shrink-0 rounded-full bg-foreground text-background flex items-center justify-center overflow-hidden">
-        <Icon key={item.id} size={16} className="motion-safe:animate-[jmt-roll-in_280ms_ease-out]" />
+      <span className="w-8 h-8 shrink-0 rounded-full bg-foreground text-background flex items-center justify-center overflow-hidden">
+        <Icon key={item.id} size={14} className="motion-safe:animate-[jmt-roll-in_280ms_ease-out]" />
       </span>
-      <span className="hidden sm:inline text-[15px] font-semibold">Studio</span>
+      <span className="hidden sm:inline text-[13.5px] font-semibold">Studio</span>
     </button>
   );
 }

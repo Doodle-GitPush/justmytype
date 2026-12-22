@@ -3,8 +3,8 @@ import { gsap, useGSAP, EASE, DUR, prefersReducedMotion } from '@/lib/gsap';
 import { TABS } from '../data/constants';
 import { cn } from '@/lib/utils';
 
-const PILL_H = 46;   // matches the dock's pills
-const ROW_H = 36;
+const PILL_H = 40;   // matches the dock's pills
+const ROW_H = 32;
 const PAD = 6;
 const PANEL_W = 196;
 const MAX_CORNER = 40;
@@ -170,8 +170,8 @@ export default function ViewMenu({ activeTab, setActiveTab, corner = 28 }) {
                 )}
                 style={{ height: PILL_H, width: pillW }}
             >
-                <ActiveIcon size={16} className="shrink-0" />
-                <span ref={labelRef} className="text-[13px] font-semibold whitespace-nowrap">{active.label}</span>
+                <ActiveIcon size={14} className="shrink-0" />
+                <span ref={labelRef} className="text-[12.5px] font-semibold whitespace-nowrap">{active.label}</span>
             </button>
 
             {/* Open: the list, laid over the grown surface. */}
@@ -214,7 +214,7 @@ export default function ViewMenu({ activeTab, setActiveTab, corner = 28 }) {
                             onFocus={() => setHover(i)}
                             onClick={() => choose(tab.id)}
                             className={cn(
-                                "relative w-full flex items-center gap-2.5 px-2.5 text-[13px] whitespace-nowrap outline-none",
+                                "relative w-full flex items-center gap-2.5 px-2.5 text-[12.5px] whitespace-nowrap outline-none",
                                 isActive ? "text-primary font-semibold" : "text-foreground/80"
                             )}
                             style={{

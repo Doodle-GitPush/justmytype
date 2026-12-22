@@ -63,12 +63,12 @@ const SHORTCUTS = [
 const ToolbarIconButton = ({ label, className, icon, ...props }) => (
   <button
     className={cn(
-      "group flex items-center h-9 bg-background/80 backdrop-blur border border-border rounded-full text-foreground shadow-sm transition-colors duration-200 hover:bg-card active:scale-95",
+      "group flex items-center h-8 bg-card border border-border rounded-full text-foreground transition-colors duration-200 hover:bg-card active:scale-95",
       className
     )}
     {...props}
   >
-    <span className="shrink-0 w-9 h-9 flex items-center justify-center">{icon}</span>
+    <span className="shrink-0 w-8 h-8 flex items-center justify-center [&>svg]:size-[14px]">{icon}</span>
     <span
       className={cn(
         "grid grid-cols-[0fr] group-hover:grid-cols-[1fr] group-focus-visible:grid-cols-[1fr]",
@@ -502,24 +502,24 @@ ${rule('.body', secondaryFont, secondaryControls, bodyLineHeight)}`;
         </Presence>
 
         {/* Mobile header */}
-        <header className="lg:hidden flex items-center justify-end gap-2 px-3 sm:px-4 py-3 bg-background border-b border-border z-40 shrink-0">
+        <header className="lg:hidden flex items-center justify-end gap-2 px-3 sm:px-4 py-2.5 z-40 shrink-0">
           <button
             onClick={handleCopyShareLink}
             aria-label="Copy a link to this exact pairing"
-            className={`flex items-center justify-center w-9 h-9 rounded-full border shadow-sm transition-colors shrink-0 ${
+            className={`flex items-center justify-center w-8 h-8 rounded-full border transition-colors shrink-0 ${
               linkCopied ? 'text-emerald-600 bg-emerald-500/10 border-emerald-500/20'
                 : linkCopyError ? 'text-destructive border-destructive/30'
-                : 'bg-background/90 backdrop-blur text-foreground border-border'
+                : 'bg-card text-foreground border-border'
             }`}
           >
-            {linkCopied ? <Check size={15} /> : <Link2 size={15} />}
+            {linkCopied ? <Check size={14} /> : <Link2 size={14} />}
           </button>
 
-          <div className="flex items-center gap-1.5 z-50 bg-background/90 backdrop-blur border border-border rounded-full p-1 shadow-sm shrink-0">
-            <div className="flex items-center gap-1.5 px-2 py-1.5 rounded-full">
-              <Sun size={14} className={!isDark ? 'text-foreground' : 'text-muted-foreground'} />
-              <Switch checked={isDark} onCheckedChange={setIsDark} aria-label="Dark mode" className="scale-[0.85] origin-center -mx-0.5" />
-              <Moon size={14} className={isDark ? 'text-foreground' : 'text-muted-foreground'} />
+          <div className="flex items-center h-8 z-50 bg-card border border-border rounded-full shrink-0">
+            <div className="flex items-center gap-1.5 px-2.5 rounded-full">
+              <Sun size={13} className={!isDark ? 'text-foreground' : 'text-muted-foreground'} />
+              <Switch checked={isDark} onCheckedChange={setIsDark} aria-label="Dark mode" className="scale-[0.75] origin-center -mx-1" />
+              <Moon size={13} className={isDark ? 'text-foreground' : 'text-muted-foreground'} />
             </div>
           </div>
         </header>
@@ -597,7 +597,7 @@ ${rule('.body', secondaryFont, secondaryControls, bodyLineHeight)}`;
             onClick={handleCopyShareLink}
             aria-label={linkCopied ? 'Copied!' : linkCopyError ? 'Copy failed' : 'Share — copy a link to this exact pairing'}
             label={linkCopied ? 'Copied!' : linkCopyError ? 'Copy failed' : 'Share'}
-            icon={linkCopied ? <Check size={15} /> : <Link2 size={15} />}
+            icon={linkCopied ? <Check size={14} /> : <Link2 size={14} />}
             className={
               linkCopied ? 'text-emerald-600 bg-emerald-500/10 border-emerald-500/20'
                 : linkCopyError ? 'text-destructive border-destructive/30'
