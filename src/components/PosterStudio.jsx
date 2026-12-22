@@ -156,7 +156,7 @@ export default function PosterStudio({ primaryFont, pControls, secondaryFont, sC
   };
 
   return (
-    <div className="fixed inset-0 z-[90] bg-background text-foreground flex flex-col">
+    <div className="fixed inset-0 z-[90] bg-paper text-foreground flex flex-col">
       <StudioHeader title="Poster" subtitle={`${primaryFont} + ${secondaryFont}`} onExit={onExit} />
 
       <div className="flex-1 min-h-0 flex flex-col lg:flex-row">

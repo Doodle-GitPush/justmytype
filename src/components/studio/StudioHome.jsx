@@ -53,7 +53,7 @@ export default function StudioHome({
     const props = { font: primaryFont, secondary: secondaryFont, weight: pControls.weight, text };
 
     return (
-        <div className="fixed inset-0 z-[90] bg-background text-foreground flex flex-col">
+        <div className="fixed inset-0 z-[90] bg-paper text-foreground flex flex-col">
             <div className="grid grid-cols-[1fr_auto_1fr] items-center gap-3 px-4 sm:px-6 py-3 shrink-0">
                 <button
                     onClick={() => onSection('pair')}

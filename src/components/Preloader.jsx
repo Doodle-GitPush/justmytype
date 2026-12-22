@@ -3,7 +3,8 @@ import { gsap, useGSAP, EASE, prefersReducedMotion } from '@/lib/gsap';
 import { whenFontReady } from '@/lib/fontLoader';
 
 const WORD = 'JustMyType';
-const CURSOR_COLOR = '#FF4400';
+// The text colour, so it's black on light and white on dark like everything else.
+const CURSOR_COLOR = 'currentColor';
 // Extra pixels added past the measured text width so the cursor sits with a
 // little breathing room after the last glyph instead of touching it.
 const CURSOR_GAP = 5.5;
@@ -122,7 +123,7 @@ export default function Preloader({ ready, onFinish }) {
       role="status"
       aria-live="polite"
       aria-label="Loading JustMyType"
-      className="fixed inset-0 z-[100] flex flex-col items-center justify-center bg-background"
+      className="fixed inset-0 z-[100] flex flex-col items-center justify-center bg-paper"
     >
       <div
         ref={typeRef}

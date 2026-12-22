@@ -385,7 +385,7 @@ ${rule('.body', secondaryFont, secondaryControls, bodyLineHeight)}`;
       {/* A studio replaces the whole editor shell below rather than
           overlaying it — the dock, preview tabs, and toolbar all disappear
           while it's up, and Back is the only way out. */}
-      <Suspense fallback={<div className="fixed inset-0 z-[90] bg-background" />}>
+      <Suspense fallback={<div className="fixed inset-0 z-[90] bg-paper" />}>
         {booted && studio === 'home' && (
           <StudioHome
             section={homeSection}
@@ -450,7 +450,7 @@ ${rule('.body', secondaryFont, secondaryControls, bodyLineHeight)}`;
       </Presence>
 
       {booted && !studio && (
-      <div className="w-screen min-h-[100dvh] lg:h-screen flex flex-col lg:flex-row bg-background overflow-y-auto overflow-x-hidden lg:overflow-hidden relative font-sans text-foreground">
+      <div className="w-screen min-h-[100dvh] lg:h-screen flex flex-col lg:flex-row overflow-y-auto overflow-x-hidden lg:overflow-hidden relative font-sans text-foreground">
 
         <FontInfoPanel font={infoFont} onClose={() => setInfoFont(null)} />
 

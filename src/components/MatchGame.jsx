@@ -166,7 +166,7 @@ export default function MatchGame({ onExit, onApply }) {
   };
 
   return (
-    <div className="fixed inset-0 z-[90] bg-background text-foreground flex flex-col">
+    <div className="fixed inset-0 z-[90] bg-paper text-foreground flex flex-col">
       <StudioHeader title="Type Match" subtitle={`${store.liked.length} liked`} onExit={onExit}>
         <button
           onClick={() => setShowLiked((v) => !v)}

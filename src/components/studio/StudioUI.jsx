@@ -8,7 +8,7 @@ export function StudioHeader({ title, subtitle, subtitleStyle, onExit, children 
       <button
         onClick={onExit}
         aria-label="Back to editor"
-        className="flex items-center gap-2 bg-background/80 backdrop-blur border border-border px-4 py-2 rounded-full text-[13px] font-semibold shadow-sm transition-all hover:bg-card text-foreground"
+        className="flex items-center gap-2 bg-card border border-border px-4 py-2 rounded-full text-[13px] font-semibold transition-all hover:bg-card text-foreground"
       >
         <ArrowLeft size={16} />
         <span className="hidden sm:inline">Back</span>
@@ -30,7 +30,7 @@ export function StudioHeader({ title, subtitle, subtitleStyle, onExit, children 
  */
 export function StudioPanel({ top, footer, children }) {
   return (
-    <aside className="flex-1 lg:flex-none lg:w-[340px] min-h-0 shrink-0 border-t lg:border-t-0 lg:border-l border-border bg-background flex flex-col">
+    <aside className="flex-1 lg:flex-none lg:w-[340px] min-h-0 shrink-0 border-t lg:border-t-0 lg:border-l border-border bg-card flex flex-col">
       {top && <div className="px-4 sm:px-5 pt-4 pb-1 shrink-0">{top}</div>}
       <div className="flex-1 min-h-0 overflow-y-auto px-4 sm:px-5 divide-y divide-border/60">{children}</div>
       {footer && <div className="shrink-0 border-t border-border px-4 sm:px-5 py-3.5 bg-card/60 flex flex-col gap-2.5">{footer}</div>}
@@ -38,8 +38,8 @@ export function StudioPanel({ top, footer, children }) {
   );
 }
 
-/** The stage beside a StudioPanel — fixed share of the screen on mobile, the rest on desktop. */
-export const stageClass = 'h-[50vh] lg:h-auto flex-none lg:flex-1 min-h-0 bg-muted/40';
+/** The stage beside a StudioPanel — fixed share of the screen on mobile, the rest on desktop. Transparent, so the dotted page shows. */
+export const stageClass = 'h-[50vh] lg:h-auto flex-none lg:flex-1 min-h-0';
 
 export function Group({ title, children, aside }) {
   return (
@@ -58,7 +58,7 @@ export function Group({ title, children, aside }) {
 // sharing the width equally and truncating.
 export function Segmented({ options, value, onChange, className, fit = false }) {
   return (
-    <div role="tablist" className={cn('flex p-1 bg-muted rounded-xl gap-1', className)}>
+    <div role="tablist" className={cn('flex p-1 bg-card border border-border rounded-full gap-1', className)}>
       {options.map((o) => (
         <button
           key={o.id}
@@ -68,13 +68,13 @@ export function Segmented({ options, value, onChange, className, fit = false }) 
           onClick={() => onChange(o.id)}
           className={cn(
             fit ? 'shrink-0 whitespace-nowrap px-3' : 'flex-1 min-w-0 truncate px-2.5',
-            'py-1.5 rounded-lg text-[12px] font-medium transition-all',
-            value === o.id ? 'bg-background text-foreground shadow-sm' : 'text-muted-foreground hover:text-foreground'
+            'py-1.5 rounded-full text-[12px] font-medium transition-all',
+            value === o.id ? 'bg-foreground text-background' : 'text-muted-foreground hover:text-foreground'
           )}
           style={o.style}
         >
           {o.label}
-          {o.badge !== undefined && <span className="ml-1 text-muted-foreground tabular-nums">{o.badge}</span>}
+          {o.badge !== undefined && <span className="ml-1 opacity-60 tabular-nums">{o.badge}</span>}
         </button>
       ))}
     </div>
@@ -89,7 +89,7 @@ export function Chip({ active, onClick, children, className, ...props }) {
       aria-pressed={active}
       className={cn(
         'px-3 py-1.5 rounded-full text-[12px] font-medium border transition-colors disabled:opacity-50',
-        active ? 'bg-primary/10 text-primary border-primary/50' : 'text-foreground/80 border-border hover:bg-muted hover:text-foreground',
+        active ? 'bg-foreground text-background border-foreground' : 'bg-card text-foreground/80 border-border hover:text-foreground hover:border-foreground/30',
         className
       )}
       {...props}

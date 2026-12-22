@@ -198,7 +198,7 @@ export default function KernGame({ onExit }) {
   const totalW = layout.length ? layout[layout.length - 1].x + layout[layout.length - 1].w : 0;
 
   return (
-    <div className="fixed inset-0 z-[90] bg-background text-foreground flex flex-col">
+    <div className="fixed inset-0 z-[90] bg-paper text-foreground flex flex-col">
       <StudioHeader title="Kern Game" subtitle={done ? 'Results' : `Word ${game.round + 1} of ${game.words.length}`} onExit={onExit}>
         {game.scores.length > 0 && <span className="text-[12px] tabular-nums text-muted-foreground px-2">Avg <b className="text-foreground">{avg}</b></span>}
       </StudioHeader>

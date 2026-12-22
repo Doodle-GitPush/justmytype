@@ -1,5 +1,5 @@
 import { useState, useMemo, useEffect, useRef, useLayoutEffect } from 'react';
-import { SlidersHorizontal, X, Filter, XCircle, Lock, Unlock, RefreshCw, Upload, Wand2, Shuffle, Newspaper, Terminal, Smile, Gem, Radio } from 'lucide-react';
+import { X, Filter, XCircle, Lock, Unlock, Upload, Wand2, Shuffle, Newspaper, Terminal, Smile, Gem, Radio, BookType, Type } from 'lucide-react';
 import StudioLauncher from './StudioLauncher';
 import { MOODS } from '../lib/pairing';
 import MagneticSelect from './MagneticSelect';
@@ -30,7 +30,7 @@ function Pill({ active, onClick, children, count, disabled, className }) {
             className={cn(
                 "text-[11px] px-3 py-1.5 rounded-full border font-medium transition-all duration-200 active:scale-95 flex items-center gap-1.5",
                 active
-                    ? "bg-primary text-primary-foreground border-primary shadow-sm"
+                    ? "bg-foreground text-background border-foreground"
                     : "bg-transparent text-muted-foreground border-border hover:border-foreground/40 hover:text-foreground",
                 disabled && "opacity-40 cursor-not-allowed hover:border-border hover:text-muted-foreground active:scale-100",
                 className
@@ -47,79 +47,38 @@ function Pill({ active, onClick, children, count, disabled, className }) {
 }
 
 /**
- * Compact primary/secondary chip — lock toggle plus the font name, which
- * opens its size/weight/line-height/letter-spacing fields. Used to live as
- * a full-width card at the top of the old left sidebar; moved here so the
- * pairing stays visible right where you're typing instead of off in a rail
- * that didn't exist on mobile at all. Font details moved to the top-right
- * toolbar, keeping this chip down to the two things you touch constantly.
+ * One face of the pair, in the Typeface panel: which role it plays, its
+ * name, and a lock that keeps it when New Pair rolls the other.
  */
-function FontPill({ font, isLocked, onToggleLock, controls, setControls, lhValue, setLh }) {
+function PairRow({ role, font, isLocked, onToggleLock }) {
     const nameRef = useRef(null);
     const prevFont = useRef(font);
-    const [adjustOpen, setAdjustOpen] = useState(false);
 
     useLayoutEffect(() => {
         if (font === prevFont.current) return;
         prevFont.current = font;
         if (!nameRef.current || prefersReducedMotion()) return;
-        gsap.fromTo(
-            nameRef.current,
-            { opacity: 0, y: 6 },
-            { opacity: 1, y: 0, duration: DUR.base, ease: EASE.out, overwrite: 'auto' }
-        );
+        gsap.fromTo(nameRef.current, { opacity: 0, y: 6 }, { opacity: 1, y: 0, duration: DUR.base, ease: EASE.out, overwrite: 'auto' });
     }, [font]);
 
     return (
-        <div
-            className={cn(
-                "flex items-center h-10 rounded-full border shadow-sm transition-all duration-200 overflow-hidden shrink-0",
-                isLocked
-                    ? "bg-primary border-primary text-primary-foreground"
-                    : "bg-background/90 backdrop-blur border-border text-foreground hover:border-foreground/30"
-            )}
-        >
+        <div className="flex-1 min-w-0 flex items-center gap-2 h-12 pl-4 pr-1.5 rounded-2xl bg-card border border-border">
+            <div className="flex-1 min-w-0 leading-tight">
+                <div className="text-[11px] text-muted-foreground">{role}</div>
+                <div ref={nameRef} className="text-[14px] text-foreground truncate" style={{ fontFamily: stack(font) }}>{font}</div>
+            </div>
             <button
                 onClick={onToggleLock}
                 aria-pressed={isLocked}
                 aria-label={`${isLocked ? 'Unlock' : 'Lock'} ${font}`}
-                title={isLocked ? "Locked — won't change on Generate Pair" : 'Click to lock'}
+                title={isLocked ? 'Locked — New Pair keeps it' : 'Lock — New Pair keeps it'}
                 className={cn(
-                    "shrink-0 w-8 h-full flex items-center justify-center border-r transition-colors",
-                    isLocked
-                        ? "border-primary-foreground/20 text-primary-foreground hover:bg-primary-foreground/10"
-                        : "border-border/60 text-muted-foreground/60 hover:text-foreground hover:bg-muted/50"
+                    "shrink-0 w-9 h-9 rounded-full flex items-center justify-center transition-colors",
+                    isLocked ? "bg-foreground text-background" : "text-muted-foreground hover:bg-muted hover:text-foreground"
                 )}
             >
-                {isLocked ? <Lock size={12} /> : <Unlock size={12} />}
+                {isLocked ? <Lock size={14} /> : <Unlock size={14} />}
             </button>
-
-            <Popover open={adjustOpen} onOpenChange={setAdjustOpen}>
-                <PopoverTrigger asChild>
-                    <button
-                        aria-label={`Adjust ${font} — size, weight, line height, letter spacing`}
-                        aria-expanded={adjustOpen}
-                        className="flex items-center px-3 h-full min-w-0"
-                    >
-                        <span
-                            ref={nameRef}
-                            className="text-[12.5px] font-medium whitespace-nowrap overflow-hidden text-ellipsis max-w-[100px] sm:max-w-[150px] tracking-tight"
-                            style={{ fontFamily: stack(font) }}
-                        >
-                            {font}
-                        </span>
-                    </button>
-                </PopoverTrigger>
-                <PopoverContent className="w-[272px] p-3 max-h-[min(70vh,560px)] overflow-y-auto" align="center" side="top" sideOffset={10}>
-                    <div
-                        className="text-[13px] font-semibold text-foreground mb-3 truncate"
-                        style={{ fontFamily: stack(font) }}
-                    >
-                        {font}
-                    </div>
-                    <FontControls font={font} controls={controls} setControls={setControls} lhValue={lhValue} setLh={setLh} />
-                </PopoverContent>
-            </Popover>
         </div>
     );
 }
@@ -150,7 +109,7 @@ function Section({ icon: Icon, title, aside, children }) {
             <div className="flex items-center justify-between mb-3 pl-1">
                 <div className="flex items-center gap-2">
                     <Icon size={12} className="text-muted-foreground" />
-                    <span className="text-[10px] font-semibold uppercase tracking-widest text-muted-foreground">
+                    <span className="text-[12px] font-medium text-muted-foreground">
                         {title}
                     </span>
                 </div>
@@ -289,7 +248,7 @@ export default function TypeDock({
     const handleGenerate = () => {
         generateRandomPair();
         if (spinRef.current && !prefersReducedMotion()) {
-            gsap.fromTo(spinRef.current, { rotate: 0 }, { rotate: 360, duration: 0.6, ease: 'back.out(1.4)' });
+            gsap.fromTo(spinRef.current, { y: 6, opacity: 0 }, { y: 0, opacity: 1, duration: 0.35, ease: EASE.out });
         }
     };
 
@@ -375,323 +334,225 @@ export default function TypeDock({
     return (
         <div
             ref={dockRef}
-            className="fixed inset-x-0 bottom-0 z-40 flex flex-col items-center gap-3 px-3 sm:px-4 pb-[calc(env(safe-area-inset-bottom)+78px)] lg:pb-6 pointer-events-none"
+            className="fixed inset-x-0 bottom-0 z-40 flex flex-col items-center gap-3 px-3 sm:px-4 pb-[calc(env(safe-area-inset-bottom)+78px)] lg:pb-7 pointer-events-none"
         >
-
-            {/* The pairing itself — centered above the bar, not tucked in a
-                rail that only existed on desktop. */}
-            {pairReason && (
-                <div
-                    key={pairReason}
-                    role="status"
-                    className="pointer-events-none text-[11px] font-medium text-muted-foreground bg-background/80 backdrop-blur px-3 py-1 rounded-full border border-border/60 animate-in fade-in slide-in-from-bottom-1 duration-300"
-                >
-                    {pairReason}
-                </div>
-            )}
-            <div data-bar className="pointer-events-auto flex items-center gap-2">
-                <FontPill
-                    font={primaryFont}
-                    isLocked={primaryLocked}
-                    onToggleLock={() => setPrimaryLocked(!primaryLocked)}
-                    controls={pControls}
-                    setControls={setPControls}
-                    lhValue={pControls.lh}
-                    setLh={(v) => setPControls({ ...pControls, lh: v })}
-                />
-                <FontPill
-                    font={secondaryFont}
-                    isLocked={secondaryLocked}
-                    onToggleLock={() => setSecondaryLocked(!secondaryLocked)}
-                    controls={sControls}
-                    setControls={setSControls}
-                    lhValue={bodyLineHeight}
-                    setLh={setBodyLineHeight}
-                />
-            </div>
-
-            <div className="pointer-events-none w-full max-w-[640px] flex items-end gap-2">
+            {/* The Typeface panel: the pair, your text, mood, filters and
+                each face's settings. It grows up out of the dock and is
+                gone otherwise, so the type is all you see. */}
             <div
-                data-bar
-                className="pointer-events-auto flex-1 min-w-0 bg-background/90 backdrop-blur-xl border border-border rounded-[32px] shadow-xl overflow-hidden"
+                className={cn(
+                    "pointer-events-auto w-full max-w-[560px] grid transition-[grid-template-rows] duration-500 ease-[cubic-bezier(0.16,1,0.3,1)] motion-reduce:transition-none",
+                    isTuneOpen ? "grid-rows-[1fr]" : "grid-rows-[0fr]"
+                )}
             >
-                {/* Morph region. grid-rows 0fr -> 1fr animates to the content's
-                    natural height without hard-coding one, and the whole dock
-                    is bottom-anchored, so this opens upward on its own.
-                    Expo-out instead of ease-out — decelerates into place
-                    rather than easing in throughout — timed to match the
-                    blur/scale tween riding on the content underneath, long
-                    enough to actually see happen. */}
-                <div
-                    className={cn(
-                        "grid transition-[grid-template-rows] duration-500 ease-[cubic-bezier(0.16,1,0.3,1)] motion-reduce:transition-none",
-                        isTuneOpen ? "grid-rows-[1fr]" : "grid-rows-[0fr]"
-                    )}
-                >
-                    {/* Collapsed, this region stays in the DOM at zero height,
-                        so inert keeps its controls out of the tab order and
-                        away from screen readers. */}
-                    <div className="overflow-hidden">
-                        <div
-                            ref={tuneContentRef}
-                            className="max-h-[min(55vh,460px)] overflow-y-auto scrollbar-hide px-4 pt-4 sm:px-5 sm:pt-5"
-                            {...(isTuneOpen ? {} : { inert: true, 'aria-hidden': 'true' })}
-                            /* A font file can be dropped anywhere in this panel,
-                               not just on the upload row — the row is the
-                               discoverable target, this is the forgiving one. */
-                            onDragOver={(e) => { e.preventDefault(); setFontDragOver(true); }}
-                            onDragLeave={(e) => { if (!e.currentTarget.contains(e.relatedTarget)) setFontDragOver(false); }}
-                            onDrop={(e) => {
-                                e.preventDefault();
-                                setFontDragOver(false);
-                                handleFontFile(e.dataTransfer.files?.[0]);
-                            }}
-                        >
-                            <div className="flex items-center justify-between mb-4">
-                                <span className="text-[13px] font-semibold text-foreground">Tune</span>
-                                <button
-                                    onClick={() => setIsTuneOpen(false)}
-                                    aria-label="Close tune panel"
-                                    className="p-1.5 rounded-lg text-muted-foreground hover:bg-muted hover:text-foreground transition-colors"
-                                >
-                                    <X size={16} />
-                                </button>
-                            </div>
-
-                    <Section icon={Wand2} title="Generate mood">
-                        {/* The chips are blank until chosen (the picture belongs
-                            to the answer), so the answer is also spelled out
-                            beside the cluster. */}
-                        <div data-stroke="on" className="flex items-center gap-2 pr-4 bg-card rounded-xl border">
-                            <MagneticSelect
-                                options={MOOD_OPTIONS}
-                                value={mood}
-                                onChange={setMood}
-                                label="Generate mood"
-                            />
-                            <div className="min-w-0 flex-1">
-                                <div className="text-[15px] font-semibold text-foreground">
-                                    {MOODS.find(m => m.id === mood)?.label}
-                                </div>
-                                <p className="text-[11px] leading-snug text-muted-foreground mt-1">
-                                    {MOOD_BLURBS[mood]}
-                                </p>
-                            </div>
-                        </div>
-                    </Section>
-
-                    <Section
-                        icon={Filter}
-                        title="Filters"
-                        aside={
-                            <div className="flex items-center gap-3">
-                                {hasFilters && (
-                                    <button
-                                        onClick={clearFilters}
-                                        className="text-[10px] font-bold text-primary hover:text-primary/80 transition-colors uppercase tracking-wider flex items-center gap-1"
-                                    >
-                                        <XCircle size={10} strokeWidth={2.5} /> Clear
-                                    </button>
-                                )}
-                                <span className="text-[10px] font-bold text-muted-foreground bg-muted px-2 py-0.5 rounded-full tabular-nums">
-                                    {filteredList.length}
-                                </span>
-                            </div>
-                        }
+                <div className={cn("overflow-hidden rounded-[28px]", isTuneOpen && "bg-card border border-border shadow-[0_24px_60px_-20px_rgb(0_0_0/0.25)]")}>
+                    <div
+                        ref={tuneContentRef}
+                        className="max-h-[min(62vh,560px)] overflow-y-auto scrollbar-hide p-4 sm:p-5"
+                        {...(isTuneOpen ? {} : { inert: true, 'aria-hidden': 'true' })}
+                        /* A font file can be dropped anywhere in this panel,
+                           not just on the upload row — the row is the
+                           discoverable target, this is the forgiving one. */
+                        onDragOver={(e) => { e.preventDefault(); setFontDragOver(true); }}
+                        onDragLeave={(e) => { if (!e.currentTarget.contains(e.relatedTarget)) setFontDragOver(false); }}
+                        onDrop={(e) => {
+                            e.preventDefault();
+                            setFontDragOver(false);
+                            handleFontFile(e.dataTransfer.files?.[0]);
+                        }}
                     >
-                        <div className="flex flex-col gap-4 p-4 bg-card rounded-xl border">
-                            <div className="flex flex-col gap-1.5">
-                                <button
-                                    type="button"
-                                    onClick={() => fontFileRef.current?.click()}
-                                    disabled={fontUploading}
-                                    className={cn(
-                                        "flex items-center gap-2 w-full px-3 py-2.5 rounded-lg border border-dashed text-[11px] font-medium transition-colors",
-                                        fontDragOver
-                                            ? "border-primary bg-primary/10 text-primary"
-                                            : "border-border text-muted-foreground hover:border-foreground/40 hover:text-foreground"
-                                    )}
-                                >
-                                    <Upload size={13} className="shrink-0" />
-                                    {fontUploading ? 'Loading font…' : fontDragOver ? 'Drop to load' : 'Upload your own font — click or drop anywhere here'}
-                                </button>
-                                <input
-                                    ref={fontFileRef}
-                                    type="file"
-                                    accept=".ttf,.otf,.woff,.woff2"
-                                    className="hidden"
-                                    onChange={(e) => handleFontFile(e.target.files?.[0])}
+                        <div className="flex items-center justify-between mb-4">
+                            <span className="text-[15px] font-semibold text-foreground">Typeface</span>
+                            <button
+                                onClick={() => setIsTuneOpen(false)}
+                                aria-label="Close typeface panel"
+                                className="w-8 h-8 rounded-full flex items-center justify-center text-muted-foreground hover:bg-muted hover:text-foreground transition-colors"
+                            >
+                                <X size={16} />
+                            </button>
+                        </div>
+
+                        <div className="flex gap-2 mb-2">
+                            <PairRow role="Heading" font={primaryFont} isLocked={primaryLocked} onToggleLock={() => setPrimaryLocked(!primaryLocked)} />
+                            <PairRow role="Subtext" font={secondaryFont} isLocked={secondaryLocked} onToggleLock={() => setSecondaryLocked(!secondaryLocked)} />
+                        </div>
+                        <p className="text-[11.5px] text-muted-foreground px-1 mb-5 min-h-[1em]">{pairReason}</p>
+
+                        <Section icon={Type} title="Your text">
+                            <div className="flex items-start gap-1 rounded-2xl border border-border bg-background px-3 py-2">
+                                <textarea
+                                    ref={textareaRef}
+                                    rows={1}
+                                    value={sampleText}
+                                    onChange={(e) => setSampleText(e.target.value)}
+                                    placeholder="Type your own text…"
+                                    aria-label="Sample text"
+                                    className="flex-1 resize-none bg-transparent outline-none text-[14px] text-foreground placeholder:text-muted-foreground/60 leading-relaxed py-1 max-h-[160px] scrollbar-hide"
                                 />
-                                {fontUploadError && (
-                                    <span className="text-[10px] text-destructive px-1">{fontUploadError}</span>
+                                {sampleText && (
+                                    <button
+                                        onClick={() => setSampleText('')}
+                                        aria-label="Clear sample text"
+                                        className="shrink-0 w-8 h-8 rounded-full flex items-center justify-center text-muted-foreground hover:bg-muted hover:text-foreground transition-colors"
+                                    >
+                                        <X size={14} />
+                                    </button>
                                 )}
                             </div>
+                        </Section>
 
-                            <div className="h-px bg-border/60 w-full" />
-
-                            <div className="flex flex-col gap-3">
-                                <span className="text-[11px] font-medium text-foreground">Category</span>
-                                <div className="flex flex-wrap gap-2">
-                                    {CATEGORIES.map(cat => {
-                                        const active = selectedCategories.includes(cat);
-                                        return (
-                                            <Pill
-                                                key={cat}
-                                                active={active}
-                                                disabled={!active && categoryCounts[cat] === 0}
-                                                count={categoryCounts[cat]}
-                                                onClick={() => toggle(selectedCategories, setSelectedCategories)(cat)}
-                                            >
-                                                {cat}
-                                            </Pill>
-                                        );
-                                    })}
+                        <Section icon={Wand2} title="New Pair mood">
+                            <div data-stroke="on" className="flex items-center gap-2 pr-4 bg-background rounded-2xl border">
+                                <MagneticSelect options={MOOD_OPTIONS} value={mood} onChange={setMood} label="Generate mood" />
+                                <div className="min-w-0 flex-1">
+                                    <div className="text-[15px] font-semibold text-foreground">{MOODS.find(m => m.id === mood)?.label}</div>
+                                    <p className="text-[11px] leading-snug text-muted-foreground mt-1">{MOOD_BLURBS[mood]}</p>
                                 </div>
                             </div>
+                        </Section>
 
-                            <div className="h-px bg-border/60 w-full" />
-
-                            <div className="flex flex-col gap-3">
-                                <span className="text-[11px] font-medium text-foreground">Weight & Style</span>
-                                <div className="flex flex-wrap gap-2">
-                                    {WEIGHT_GROUPS.map(w => {
-                                        const active = selectedWeights.includes(w.label);
-                                        return (
-                                            <Pill
-                                                key={w.label}
-                                                active={active}
-                                                disabled={!active && weightCounts[w.label] === 0}
-                                                count={weightCounts[w.label]}
-                                                onClick={() => toggle(selectedWeights, setSelectedWeights)(w.label)}
-                                            >
-                                                {w.label}
-                                            </Pill>
-                                        );
-                                    })}
-                                    <Pill
-                                        active={requireItalic}
-                                        disabled={!requireItalic && italicCount === 0}
-                                        count={italicCount}
-                                        onClick={() => setRequireItalic(!requireItalic)}
-                                        className="italic"
-                                    >
-                                        Italic
-                                    </Pill>
+                        <Section
+                            icon={Filter}
+                            title="Filters"
+                            aside={
+                                <div className="flex items-center gap-3">
+                                    {hasFilters && (
+                                        <button onClick={clearFilters} className="text-[10px] font-bold text-foreground hover:opacity-70 transition-opacity uppercase tracking-wider flex items-center gap-1">
+                                            <XCircle size={10} strokeWidth={2.5} /> Clear
+                                        </button>
+                                    )}
+                                    <span className="text-[10px] font-bold text-muted-foreground bg-muted px-2 py-0.5 rounded-full tabular-nums">{filteredList.length}</span>
                                 </div>
-                            </div>
-
-                            {filteredList.length === 0 && (
-                                <div className="flex items-center justify-between gap-2 px-3 py-2 rounded-lg bg-muted/60 text-[11px] text-muted-foreground">
-                                    <span>No fonts match these filters.</span>
+                            }
+                        >
+                            <div className="flex flex-col gap-4 p-4 bg-background rounded-2xl border">
+                                <div className="flex flex-col gap-1.5">
                                     <button
-                                        onClick={clearFilters}
-                                        className="font-semibold text-primary hover:text-primary/80 transition-colors shrink-0"
+                                        type="button"
+                                        onClick={() => fontFileRef.current?.click()}
+                                        disabled={fontUploading}
+                                        className={cn(
+                                            "flex items-center gap-2 w-full px-3 py-2.5 rounded-xl border border-dashed text-[11px] font-medium transition-colors",
+                                            fontDragOver ? "border-foreground bg-muted text-foreground" : "border-border text-muted-foreground hover:border-foreground/40 hover:text-foreground"
+                                        )}
                                     >
-                                        Clear
+                                        <Upload size={13} className="shrink-0" />
+                                        {fontUploading ? 'Loading font…' : fontDragOver ? 'Drop to load' : 'Upload your own font — click or drop anywhere here'}
                                     </button>
+                                    <input ref={fontFileRef} type="file" accept=".ttf,.otf,.woff,.woff2" className="hidden" onChange={(e) => handleFontFile(e.target.files?.[0])} />
+                                    {fontUploadError && <span className="text-[10px] text-destructive px-1">{fontUploadError}</span>}
                                 </div>
-                            )}
-                        </div>
-                    </Section>
 
-                    <Accordion type="multiple" defaultValue={["primary", "secondary"]} className="w-full">
-                        {[
-                            {
-                                value: 'primary', label: 'Primary', font: primaryFont, setFont: setPrimaryFont,
-                                controls: pControls, setControls: setPControls, locked: primaryLocked,
-                                lhValue: pControls.lh, setLh: (v) => setPControls({ ...pControls, lh: v }),
-                            },
-                            {
-                                value: 'secondary', label: 'Secondary', font: secondaryFont, setFont: setSecondaryFont,
-                                controls: sControls, setControls: setSControls, locked: secondaryLocked,
-                                lhValue: bodyLineHeight, setLh: setBodyLineHeight,
-                            },
-                        ].map((item) => (
-                            <AccordionItem key={item.value} value={item.value} className="border-b-0 mb-3 last:mb-0">
-                                <AccordionTrigger className="w-full py-3 px-4 bg-card border rounded-xl data-[state=open]:rounded-b-none data-[state=open]:border-b-0 hover:no-underline font-semibold text-[10px] uppercase tracking-widest text-muted-foreground transition-all focus:ring-0">
-                                    <div className="flex flex-col items-start text-left gap-1 min-w-0">
-                                        <span>{item.label} {item.locked && '· Locked'}</span>
-                                        <span className="text-[15px] font-medium text-foreground normal-case tracking-normal truncate max-w-[240px]">
-                                            {item.font}
-                                        </span>
+                                <div className="h-px bg-border/60 w-full" />
+
+                                <div className="flex flex-col gap-3">
+                                    <span className="text-[11px] font-medium text-foreground">Category</span>
+                                    <div className="flex flex-wrap gap-2">
+                                        {CATEGORIES.map(cat => {
+                                            const active = selectedCategories.includes(cat);
+                                            return (
+                                                <Pill key={cat} active={active} disabled={!active && categoryCounts[cat] === 0} count={categoryCounts[cat]} onClick={() => toggle(selectedCategories, setSelectedCategories)(cat)}>
+                                                    {cat}
+                                                </Pill>
+                                            );
+                                        })}
                                     </div>
-                                </AccordionTrigger>
-                                <AccordionContent className="pt-5 px-4 pb-5 border border-t-0 rounded-b-xl bg-card/50">
-                                    <FontSection
-                                        font={item.font}
-                                        setFont={item.setFont}
-                                        controls={item.controls}
-                                        setControls={item.setControls}
-                                        lhValue={item.lhValue}
-                                        setLh={item.setLh}
-                                        fontList={filteredList}
-                                    />
-                                </AccordionContent>
-                            </AccordionItem>
-                        ))}
-                    </Accordion>
+                                </div>
 
-                            <div className="h-3" />
-                        </div>
+                                <div className="h-px bg-border/60 w-full" />
+
+                                <div className="flex flex-col gap-3">
+                                    <span className="text-[11px] font-medium text-foreground">Weight & Style</span>
+                                    <div className="flex flex-wrap gap-2">
+                                        {WEIGHT_GROUPS.map(w => {
+                                            const active = selectedWeights.includes(w.label);
+                                            return (
+                                                <Pill key={w.label} active={active} disabled={!active && weightCounts[w.label] === 0} count={weightCounts[w.label]} onClick={() => toggle(selectedWeights, setSelectedWeights)(w.label)}>
+                                                    {w.label}
+                                                </Pill>
+                                            );
+                                        })}
+                                        <Pill active={requireItalic} disabled={!requireItalic && italicCount === 0} count={italicCount} onClick={() => setRequireItalic(!requireItalic)} className="italic">
+                                            Italic
+                                        </Pill>
+                                    </div>
+                                </div>
+
+                                {filteredList.length === 0 && (
+                                    <div className="flex items-center justify-between gap-2 px-3 py-2 rounded-xl bg-muted/60 text-[11px] text-muted-foreground">
+                                        <span>No fonts match these filters.</span>
+                                        <button onClick={clearFilters} className="font-semibold text-foreground hover:opacity-70 transition-opacity shrink-0">Clear</button>
+                                    </div>
+                                )}
+                            </div>
+                        </Section>
+
+                        <Accordion type="multiple" defaultValue={["primary"]} className="w-full">
+                            {[
+                                {
+                                    value: 'primary', label: 'Heading', font: primaryFont, setFont: setPrimaryFont,
+                                    controls: pControls, setControls: setPControls, locked: primaryLocked,
+                                    lhValue: pControls.lh, setLh: (v) => setPControls({ ...pControls, lh: v }),
+                                },
+                                {
+                                    value: 'secondary', label: 'Subtext', font: secondaryFont, setFont: setSecondaryFont,
+                                    controls: sControls, setControls: setSControls, locked: secondaryLocked,
+                                    lhValue: bodyLineHeight, setLh: setBodyLineHeight,
+                                },
+                            ].map((item) => (
+                                <AccordionItem key={item.value} value={item.value} className="border-b-0 mb-3 last:mb-0">
+                                    <AccordionTrigger className="w-full py-3 px-4 bg-background border rounded-2xl data-[state=open]:rounded-b-none data-[state=open]:border-b-0 hover:no-underline font-medium text-[11px] text-muted-foreground transition-all focus:ring-0">
+                                        <div className="flex flex-col items-start text-left gap-0.5 min-w-0">
+                                            <span>{item.label}{item.locked && ' · Locked'}</span>
+                                            <span className="text-[15px] font-medium text-foreground truncate max-w-[300px]" style={{ fontFamily: stack(item.font) }}>{item.font}</span>
+                                        </div>
+                                    </AccordionTrigger>
+                                    <AccordionContent className="pt-5 px-4 pb-5 border border-t-0 rounded-b-2xl bg-background">
+                                        <FontSection
+                                            font={item.font}
+                                            setFont={item.setFont}
+                                            controls={item.controls}
+                                            setControls={item.setControls}
+                                            lhValue={item.lhValue}
+                                            setLh={item.setLh}
+                                            fontList={filteredList}
+                                        />
+                                    </AccordionContent>
+                                </AccordionItem>
+                            ))}
+                        </Accordion>
                     </div>
                 </div>
+            </div>
 
-                <div
-                    className={cn(
-                        "flex items-end gap-1.5 px-2.5 pt-1.5 pb-[7px] transition-[border-color] duration-300",
-                        isTuneOpen ? "border-t border-border/70" : "border-t border-transparent"
-                    )}
-                >
+            {/* The dock: two pills, as in the brief — Typeface opens the
+                panel above, New Pair rolls a new pairing — and the studio. */}
+            <div data-bar className="pointer-events-auto flex items-center gap-2.5">
                 <button
                     onClick={() => setIsTuneOpen(v => !v)}
-                    aria-pressed={isTuneOpen}
-                    aria-label="Tune fonts, filters and weight"
+                    aria-expanded={isTuneOpen}
+                    aria-label="Typeface — the pair, your text, filters and settings"
                     className={cn(
-                        "shrink-0 w-9 h-9 rounded-full flex items-center justify-center transition-colors",
-                        isTuneOpen ? "bg-primary text-primary-foreground" : "text-muted-foreground hover:bg-muted hover:text-foreground"
+                        "h-[46px] pl-1.5 pr-5 rounded-full flex items-center gap-2.5 border transition-all active:scale-95",
+                        isTuneOpen ? "bg-foreground text-background border-foreground" : "bg-card text-foreground border-border hover:border-foreground/30"
                     )}
                 >
-                    <SlidersHorizontal size={16} />
+                    <span className={cn("w-[34px] h-[34px] rounded-full flex items-center justify-center", isTuneOpen ? "bg-background text-foreground" : "bg-foreground text-background")}>
+                        <BookType size={16} />
+                    </span>
+                    <span className="text-[15px] font-semibold">Typeface</span>
                 </button>
-
-                <textarea
-                    ref={textareaRef}
-                    rows={1}
-                    value={sampleText}
-                    onChange={(e) => setSampleText(e.target.value)}
-                    placeholder="Type your own text…"
-                    aria-label="Sample text"
-                    className="flex-1 resize-none bg-transparent outline-none text-[14px] text-foreground placeholder:text-muted-foreground/50 leading-relaxed py-1.5 px-1 max-h-[160px] scrollbar-hide"
-                />
-
-                {sampleText && (
-                    <button
-                        onClick={() => setSampleText('')}
-                        aria-label="Clear sample text"
-                        className="shrink-0 w-9 h-9 rounded-full flex items-center justify-center text-muted-foreground/60 hover:bg-muted hover:text-foreground transition-colors"
-                    >
-                        <X size={15} />
-                    </button>
-                )}
 
                 <button
                     onClick={handleGenerate}
-                    aria-label="Generate new font pair"
-                    title="Generate new font pair (Space)"
-                    className="shrink-0 w-9 h-9 rounded-full flex items-center justify-center text-primary-foreground bg-primary hover:bg-primary/95 shadow-sm transition-all duration-200 hover:scale-105 active:scale-95"
+                    aria-label="New pair"
+                    title="New pair (Space)"
+                    className="h-[46px] px-6 rounded-full bg-foreground text-background text-[15px] font-medium flex items-center transition-all hover:opacity-90 active:scale-95"
                 >
-                    <span ref={spinRef} className="flex">
-                        <RefreshCw size={16} />
-                    </span>
+                    <span ref={spinRef} className="inline-block">New Pair</span>
                 </button>
 
-                </div>
-            </div>
-
-            {/* Outside the bar rather than one more icon inside it — these
-                open whole different modes, not another control on the same
-                surface. */}
-            <StudioLauncher onOpen={onOpenStudio} />
+                <StudioLauncher onOpen={onOpenStudio} />
             </div>
         </div>
     );

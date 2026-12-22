@@ -1,4 +1,6 @@
 import { useRef, useState } from 'react';
+import { AlignLeft, AlignCenter, AlignRight } from 'lucide-react';
+import { cn } from '@/lib/utils';
 import { gsap, useGSAP, EASE, DUR, prefersReducedMotion } from '@/lib/gsap';
 import { SAMPLE } from '../../data/content';
 import { stack, fxStyle } from '../../lib/typeStyles';
@@ -16,15 +18,31 @@ const DEFAULT_SIZE = 24;
  */
 const sizeFor = (len, size) => {
   const scale = size / DEFAULT_SIZE;
-  if (len > 70) return `clamp(${20 * scale}px,${4 * scale}vw,${44 * scale}px)`;
-  if (len > 40) return `clamp(${26 * scale}px,${5.5 * scale}vw,${64 * scale}px)`;
-  if (len > 20) return `clamp(${32 * scale}px,${7 * scale}vw,${96 * scale}px)`;
-  return `clamp(${44 * scale}px,${10.5 * scale}vw,${168 * scale}px)`;
+  if (len > 70) return `clamp(${20 * scale}px,${3.2 * scale}vw,${36 * scale}px)`;
+  if (len > 40) return `clamp(${24 * scale}px,${3.8 * scale}vw,${46 * scale}px)`;
+  if (len > 20) return `clamp(${30 * scale}px,${5.5 * scale}vw,${72 * scale}px)`;
+  return `clamp(${44 * scale}px,${9 * scale}vw,${140 * scale}px)`;
+};
+
+const ALIGN_KEY = 'jmt:focus-align';
+const ALIGNS = [
+  { id: 'left', label: 'Align left', Icon: AlignLeft },
+  { id: 'center', label: 'Align centre', Icon: AlignCenter },
+  { id: 'right', label: 'Align right', Icon: AlignRight },
+];
+const readAlign = () => {
+  try { return localStorage.getItem(ALIGN_KEY) || 'center'; } catch { return 'center'; }
 };
 
 export default function FocusPreview({ primaryFont, secondaryFont, pControls, sControls, text, revealKey, bodyLineHeight, onTextChange }) {
   const wordRef = useRef(null);
   const subRef = useRef(null);
+  const [align, setAlignState] = useState(readAlign);
+  const setAlign = (a) => {
+    setAlignState(a);
+    try { localStorage.setItem(ALIGN_KEY, a); } catch { /* a per-viewer nicety */ }
+  };
+  const items = align === 'left' ? 'items-start' : align === 'right' ? 'items-end' : 'items-center';
 
   // What's actually painted right now — lags the incoming props until a
   // blur-out has something real to fade away from before swapping in.
@@ -100,49 +118,78 @@ export default function FocusPreview({ primaryFont, secondaryFont, pControls, sC
   );
 
   return (
-    <div className="flex-1 flex flex-col items-center justify-center text-center px-4 sm:px-8 min-h-0">
-      <div
-        ref={wordRef}
-        contentEditable
-        suppressContentEditableWarning
-        spellCheck={false}
-        role="textbox"
-        aria-label="Preview text"
-        title="Click to edit"
-        onInput={(e) => onTextChange?.(e.currentTarget.textContent)}
-        onKeyDown={(e) => {
-          // Plain line break, not a nested <div> — keeps textContent (and
-          // sizeFor's length check) reading the same plain string the dock
-          // textarea would produce for the same input.
-          if (e.key === 'Enter') {
-            e.preventDefault();
-            document.execCommand('insertLineBreak');
-          }
-        }}
-        className="max-w-[1100px] tracking-tight text-foreground [text-wrap:balance] hyphens-none outline-none cursor-text rounded-lg transition-shadow focus:ring-2 focus:ring-primary/40"
-        style={{
-          fontFamily: stack(shown.primaryFont),
-          fontWeight: shown.pWeight,
-          fontSize: sizeFor(shown.text.length, pControls.size),
-          lineHeight: pControls.lh,
-          letterSpacing: `${pControls.ls}em`,
-          ...fxStyle(shown.primaryFont, pControls),
-        }}
-      />
+    <div className="flex-1 flex flex-col items-center justify-center px-4 sm:px-8 min-h-0">
+      {/* One column, as wide as the headline needs; alignment moves the
+          type within it, so the labels and the pill stay put. */}
+      <div className={cn('w-full max-w-[640px] flex flex-col', items)} style={{ textAlign: align }}>
+        {/* Which face is which — small, quiet, above the type. */}
+        <div className="w-full flex items-center justify-center gap-10 sm:gap-16 mb-8 sm:mb-10 text-[13px] sm:text-[14px] whitespace-nowrap">
+          <span><span className="text-muted-foreground">Heading</span> <span className="ml-1.5 text-foreground">{shown.primaryFont}</span></span>
+          <span><span className="text-muted-foreground">Subtext</span> <span className="ml-1.5 text-foreground">{shown.secondaryFont}</span></span>
+        </div>
 
-      <div
-        ref={subRef}
-        className="mt-5 sm:mt-7 max-w-[620px] text-muted-foreground [text-wrap:balance]"
-        style={{
-          fontFamily: stack(shown.secondaryFont),
-          fontWeight: shown.sWeight,
-          fontSize: `${sControls.size}px`,
-          lineHeight: bodyLineHeight,
-          letterSpacing: `${sControls.ls}em`,
-          ...fxStyle(shown.secondaryFont, sControls),
-        }}
-      >
-        {SAMPLE.lead}
+        <div
+          ref={wordRef}
+          contentEditable
+          suppressContentEditableWarning
+          spellCheck={false}
+          role="textbox"
+          aria-label="Preview text"
+          title="Click to edit"
+          onInput={(e) => onTextChange?.(e.currentTarget.textContent)}
+          onKeyDown={(e) => {
+            // Plain line break, not a nested <div> — keeps textContent (and
+            // sizeFor's length check) reading the same plain string the dock
+            // textarea would produce for the same input.
+            if (e.key === 'Enter') {
+              e.preventDefault();
+              document.execCommand('insertLineBreak');
+            }
+          }}
+          className="w-full tracking-tight text-foreground [text-wrap:balance] hyphens-none outline-none cursor-text rounded-lg"
+          style={{
+            fontFamily: stack(shown.primaryFont),
+            fontWeight: shown.pWeight,
+            fontSize: sizeFor(shown.text.length, pControls.size),
+            lineHeight: pControls.lh,
+            letterSpacing: `${pControls.ls}em`,
+            ...fxStyle(shown.primaryFont, pControls),
+          }}
+        />
+
+        <div
+          ref={subRef}
+          className="w-full mt-6 sm:mt-8 text-foreground [text-wrap:balance]"
+          style={{
+            fontFamily: stack(shown.secondaryFont),
+            fontWeight: shown.sWeight,
+            fontSize: `${sControls.size}px`,
+            lineHeight: bodyLineHeight,
+            letterSpacing: `${sControls.ls}em`,
+            ...fxStyle(shown.secondaryFont, sControls),
+          }}
+        >
+          {SAMPLE.lead}
+        </div>
+
+        <div role="radiogroup" aria-label="Text alignment" className="self-center mt-10 sm:mt-12 flex items-center gap-1 p-1 rounded-full bg-card border border-border">
+          {ALIGNS.map(({ id, label, Icon }) => (
+            <button
+              key={id}
+              type="button"
+              role="radio"
+              aria-checked={align === id}
+              aria-label={label}
+              onClick={() => setAlign(id)}
+              className={cn(
+                'w-14 h-9 rounded-full flex items-center justify-center transition-colors',
+                align === id ? 'bg-foreground text-background' : 'text-foreground hover:bg-muted'
+              )}
+            >
+              <Icon size={18} strokeWidth={1.75} />
+            </button>
+          ))}
+        </div>
       </div>
     </div>
   );

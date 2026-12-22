@@ -80,7 +80,7 @@ export default function LabStudio({ primaryFont, pControls, secondaryFont, sCont
   const usesWord = mode === 'mask' || mode === 'echo';
 
   return (
-    <div className="fixed inset-0 z-[90] bg-background text-foreground flex flex-col">
+    <div className="fixed inset-0 z-[90] bg-paper text-foreground flex flex-col">
       <StudioHeader title="Letter Lab" subtitle={family} subtitleStyle={{ fontFamily: stack(family) }} onExit={onExit} />
 
       <div className="flex-1 min-h-0 flex flex-col lg:flex-row">

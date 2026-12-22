@@ -3,7 +3,7 @@ import { gsap, useGSAP, EASE, DUR, prefersReducedMotion } from '@/lib/gsap';
 import { TABS } from '../data/constants';
 import { cn } from '@/lib/utils';
 
-const PILL_H = 52;   // matches the dock's text bar and Studio button
+const PILL_H = 46;   // matches the dock's pills
 const ROW_H = 36;
 const PAD = 6;
 const PANEL_W = 196;
@@ -135,24 +135,23 @@ export default function ViewMenu({ activeTab, setActiveTab, corner = 28 }) {
         <nav
             ref={rootRef}
             aria-label="Preview mode"
-            /* Anchored to the dock's left edge (the bar is a fixed 640px on
-               lg+, so half of that plus a 12px gutter), growing up and to
-               the left, away from the bar. */
+            /* Bottom-left corner, out of the dock's way, growing up and
+               to the right. */
             onPointerEnter={onEnter}
             onPointerLeave={onLeave}
-            className="hidden lg:block fixed right-[calc(50%+332px)] bottom-6 z-40"
+            className="hidden lg:block fixed left-6 bottom-7 z-40"
             style={{ width: open ? PANEL_W : pillW, height: PILL_H }}
         >
             {/* The one surface that morphs between pill and panel. */}
             <div
                 aria-hidden="true"
-                className="absolute right-0 bottom-0 bg-background/90 backdrop-blur-xl border border-border shadow-lg"
+                className="absolute left-0 bottom-0 bg-card border border-border"
                 style={{
                     width: open ? PANEL_W : pillW,
                     height: open ? panelH : PILL_H,
                     borderRadius: open ? radius : PILL_H / 2,
                     transform: pressed ? 'scale(0.96)' : 'scale(1)',
-                    transformOrigin: '100% 100%',
+                    transformOrigin: '0% 100%',
                     transition: `width ${dur}ms ${ease}, height ${dur}ms ${ease}, border-radius ${dur}ms ${ease}, transform 120ms ease-out, box-shadow 300ms ease`,
                     boxShadow: open ? '0 18px 50px -12px rgb(0 0 0 / 0.25)' : undefined,
                 }}
@@ -166,7 +165,7 @@ export default function ViewMenu({ activeTab, setActiveTab, corner = 28 }) {
                 aria-haspopup="menu"
                 aria-label={`Preview mode: ${active.label}. Change view`}
                 className={cn(
-                    "absolute right-0 bottom-0 flex items-center gap-2 pl-4 pr-4 rounded-full text-primary transition-opacity",
+                    "absolute left-0 bottom-0 flex items-center gap-2 pl-4 pr-4 rounded-full text-foreground transition-opacity",
                     open ? "opacity-0 pointer-events-none duration-100" : "opacity-100 duration-300 delay-100"
                 )}
                 style={{ height: PILL_H, width: pillW }}
@@ -179,7 +178,7 @@ export default function ViewMenu({ activeTab, setActiveTab, corner = 28 }) {
             <div
                 role="menu"
                 aria-label="Preview mode"
-                className={cn("absolute right-0 bottom-0", !open && "pointer-events-none")}
+                className={cn("absolute left-0 bottom-0", !open && "pointer-events-none")}
                 style={{ width: PANEL_W, height: panelH, padding: pad }}
                 onPointerLeave={() => setHover(Math.max(0, TABS.findIndex(t => t.id === activeTab)))}
             >

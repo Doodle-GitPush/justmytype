@@ -159,7 +159,7 @@ export default function AnimateStudio({ primaryFont, pControls, secondaryFont, s
   const videoExt = videoFormat()?.ext?.toUpperCase();
 
   return (
-    <div className="fixed inset-0 z-[90] bg-background text-foreground flex flex-col">
+    <div className="fixed inset-0 z-[90] bg-paper text-foreground flex flex-col">
       <StudioHeader title="Animate" subtitle={font} subtitleStyle={{ fontFamily: stack(font) }} onExit={onExit}>
         <button
           onClick={() => setPlaying((v) => !v)}

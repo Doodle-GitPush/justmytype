@@ -1,7 +1,9 @@
 // Shared constants for the full-screen studios (Animate, Poster, Letter Lab).
 
 export const PALETTES = [
-  { id: 'theme', label: 'Theme', bg: 'hsl(var(--background))', fg: 'hsl(var(--foreground))', ink2: 'hsl(var(--primary))' },
+  // Follows light/dark: a white (or near-black) sheet that stands off the
+  // grey page. The chrome is monochrome, so its accent is a real colour.
+  { id: 'theme', label: 'Theme', bg: 'hsl(var(--card))', fg: 'hsl(var(--foreground))', ink2: '#ff4400' },
   { id: 'paper', label: 'Paper', bg: '#f4efe6', fg: '#1b1a17', ink2: '#c2410c' },
   { id: 'night', label: 'Night', bg: '#0b0b10', fg: '#f5f5f7', ink2: '#7c83ff' },
   { id: 'accent', label: 'Accent', bg: '#ff4d00', fg: '#fff7f0', ink2: '#2b0a00' },
