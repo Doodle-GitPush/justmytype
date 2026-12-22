@@ -118,22 +118,18 @@ export default function FocusPreview({ primaryFont, secondaryFont, pControls, sC
   );
 
   return (
-    <div className="relative flex-1 flex flex-col items-center justify-center px-4 sm:px-8 pt-24 sm:pt-[calc(14vh+48px)] min-h-0">
-      {/* Which face is which — pinned to the page, not to the type, so a
-          longer headline, a new pair or a change of alignment never moves
-          them. Each label starts at a fixed point either side of the
-          centre; a long font name runs on to the right and truncates
-          rather than shifting anything. */}
-      <div className="absolute inset-x-0 top-8 sm:top-[14vh] flex justify-center px-4 text-[12px] sm:text-[12.5px] whitespace-nowrap pointer-events-none">
-        <div className="grid grid-cols-2 gap-6 sm:gap-10 w-full max-w-[440px]">
-          <span className="min-w-0 truncate"><span className="text-muted-foreground/70">Heading</span><span className="ml-1.5 text-foreground/60">{shown.primaryFont}</span></span>
-          <span className="min-w-0 truncate"><span className="text-muted-foreground/70">Subtext</span><span className="ml-1.5 text-foreground/60">{shown.secondaryFont}</span></span>
-        </div>
-      </div>
-
-      {/* One column, as wide as the headline needs; alignment moves the
-          type within it, so the pill stays put. */}
+    <div className="flex-1 flex flex-col items-center justify-start px-4 sm:px-8 pt-[max(40px,calc(50vh-200px))] min-h-0">
+      {/* The block hangs from a fixed point near the middle of the page,
+          so the labels on top never move: a longer headline or a new pair
+          grows the type downward instead of pushing them up. */}
       <div className={cn('w-full max-w-[640px] flex flex-col', items)} style={{ textAlign: align }}>
+        {/* Which face is which — centred over the type, the two halves
+            meeting at the centre line whatever the alignment. */}
+        <div className="w-full grid grid-cols-2 gap-8 sm:gap-12 mb-7 sm:mb-9 text-[12px] sm:text-[12.5px] whitespace-nowrap">
+          <span className="justify-self-end min-w-0 truncate text-right"><span className="text-muted-foreground/70">Heading</span><span className="ml-1.5 text-foreground/60">{shown.primaryFont}</span></span>
+          <span className="justify-self-start min-w-0 truncate text-left"><span className="text-muted-foreground/70">Subtext</span><span className="ml-1.5 text-foreground/60">{shown.secondaryFont}</span></span>
+        </div>
+
         <div
           ref={wordRef}
           contentEditable
