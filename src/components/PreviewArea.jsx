@@ -34,7 +34,7 @@ export default function PreviewArea({
   pageRevealKey,
   primaryLocked, setPrimaryLocked,
   secondaryLocked, setSecondaryLocked,
-  editTarget, onEditTarget,
+  editTarget, onEditTarget, lifted,
 }) {
   const stage = useRef(null);
   const reduced = prefersReducedMotion();
@@ -111,6 +111,7 @@ export default function PreviewArea({
             primaryLocked={primaryLocked} setPrimaryLocked={setPrimaryLocked}
             secondaryLocked={secondaryLocked} setSecondaryLocked={setSecondaryLocked}
             editTarget={editTarget} onEditTarget={onEditTarget}
+            lifted={lifted}
           />
         </div>
       </div>

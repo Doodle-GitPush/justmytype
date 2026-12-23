@@ -153,18 +153,31 @@ const remember = (h, b) => {
 };
 const seen = (h, b) => recent.includes(`${h}|${b}`);
 
-/** Heaviest real weight at or under 800, for a heading. */
-export const headingWeight = (family) => {
+const within = (ws, ranges) => {
+  const kept = ranges?.length ? ws.filter((w) => ranges.some(([lo, hi]) => w >= lo && w <= hi)) : ws;
+  return kept.length ? kept : ws;
+};
+
+/**
+ * Heaviest real weight at or under 800, for a heading. `ranges` ([[lo, hi]])
+ * are the weights being filtered for, so asking for Light shows light.
+ */
+export const headingWeight = (family, ranges) => {
   const m = metaFor(family);
-  const ws = m?.weights?.length ? m.weights : [400];
+  const ws = within(m?.weights?.length ? m.weights : [400], ranges);
   const strong = ws.filter((w) => w >= 600 && w <= 800);
   if (strong.length) return strong.includes(700) ? 700 : strong[0];
   return ws.reduce((best, w) => (w > best ? w : best), ws[0]);
 };
 
-/** 400 if the family ships it, otherwise the nearest weight it does. */
-export const bodyWeight = (family) => {
-  const ws = metaFor(family)?.weights?.length ? metaFor(family).weights : [400];
+/**
+ * 400 if the family ships it, otherwise the nearest weight it does. Follows
+ * `ranges` too, except for bold alone: that's for the heading, and body
+ * text all in bold is no use to anyone.
+ */
+export const bodyWeight = (family, ranges) => {
+  const readable = ranges?.filter(([lo]) => lo < 600);
+  const ws = within(metaFor(family)?.weights?.length ? metaFor(family).weights : [400], readable);
   return ws.reduce((best, w) => (Math.abs(w - 400) < Math.abs(best - 400) ? w : best), ws[0]);
 };
 

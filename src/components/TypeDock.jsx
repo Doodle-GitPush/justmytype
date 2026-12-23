@@ -62,7 +62,7 @@ export default function TypeDock({
     makeRoom,
     setPrimaryFont, setPControls,
     fontList,
-    onFilteredListChange,
+    onFilters,
     isTuneOpen, setIsTuneOpen,
     generateRandomPair,
     onFontAdded,
@@ -164,12 +164,23 @@ export default function TypeDock({
         return { filteredList: list, categoryCounts: catCounts, weightCounts: wCounts, italicCount: italicN };
     }, [fontList, metaByFamily, selectedCategories, selectedWeights, requireItalic]);
 
+    // Whether the change just made turned a filter on, rather than off.
+    const added = useRef(false);
     useEffect(() => {
-        if (onFilteredListChange) onFilteredListChange(filteredList);
+        onFilters({
+            fonts: filteredList,
+            weights: WEIGHT_GROUPS.filter(w => selectedWeights.includes(w.label)).map(w => [w.min, w.max]),
+            italic: requireItalic,
+            added: added.current,
+        });
+        added.current = false;
     }, [filteredList]); // eslint-disable-line react-hooks/exhaustive-deps
 
-    const toggle = (list, setList) => (value) =>
-        setList(list.includes(value) ? list.filter(v => v !== value) : [...list, value]);
+    const toggle = (list, setList) => (value) => {
+        const on = !list.includes(value);
+        added.current = on;
+        setList(on ? [...list, value] : list.filter(v => v !== value));
+    };
 
     const handleGenerate = () => {
         generateRandomPair();
@@ -337,7 +348,7 @@ export default function TypeDock({
                                             />
                                         );
                                     })}
-                                    <DialSwitch label="Italic" on={requireItalic} count={italicCount} disabled={!requireItalic && italicCount === 0} onToggle={() => setRequireItalic(!requireItalic)} />
+                                    <DialSwitch label="Italic" on={requireItalic} count={italicCount} disabled={!requireItalic && italicCount === 0} onToggle={() => { added.current = !requireItalic; setRequireItalic(!requireItalic); }} />
                                 </div>
                                 {filteredList.length === 0 && <p className="text-[11.5px] text-muted-foreground px-0.5 pt-0.5">No fonts match all of these. Turn one off, or clear them.</p>}
                             </Group>

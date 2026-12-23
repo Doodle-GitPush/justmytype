@@ -168,6 +168,8 @@ export default function App() {
   const [linkCopied, setLinkCopied] = useState(false);
   const [linkCopyError, setLinkCopyError] = useState(false);
   const [filteredFonts, setFilteredFonts] = useState(FONTS);
+  // The filters that show in the type as well as choosing it.
+  const [filterStyle, setFilterStyle] = useState({ weights: [], italic: false });
 
   const [infoFont, setInfoFont] = useState(null);
   const [showShortcuts, setShowShortcuts] = useState(false);
@@ -268,13 +270,15 @@ export default function App() {
   // both faces get fetched.
   useEffect(() => { loadFont(primaryFont); loadFont(secondaryFont); }, [primaryFont, secondaryFont]);
 
-  const generateRandomPair = useCallback(() => {
+  // Rolls with what's set, or with what's just been changed and hasn't
+  // reached state yet.
+  const rollPair = useCallback(({ fonts = filteredFonts, mood: withMood = mood, weights = filterStyle.weights } = {}) => {
     if (primaryLocked && secondaryLocked) return;
 
-    const pool = (filteredFonts && filteredFonts.length > 1) ? filteredFonts : FONTS;
+    const pool = fonts?.length > 1 ? fonts : FONTS;
     const { heading, body, reason } = generatePair({
       pool,
-      mood,
+      mood: withMood,
       lockedHeading: primaryLocked ? primaryFont : undefined,
       lockedBody: secondaryLocked ? secondaryFont : undefined,
     });
@@ -285,18 +289,39 @@ export default function App() {
     if (!primaryLocked && heading) {
       loadFont(heading);
       setPrimaryFont(heading);
-      setPrimaryControls(c => ({ ...c, weight: headingWeight(heading) }));
+      setPrimaryControls(c => ({ ...c, weight: headingWeight(heading, weights) }));
     }
     if (!secondaryLocked && body) {
       loadFont(body);
       setSecondaryFont(body);
-      setSecondaryControls(c => ({ ...c, weight: bodyWeight(body) }));
+      setSecondaryControls(c => ({ ...c, weight: bodyWeight(body, weights) }));
     }
     setPairReason(reason);
     setRevealKey(k => k + 1);
     if (!primaryLocked && !secondaryLocked) setPageRevealKey(k => k + 1);
-    track('generate', { fonts: [heading, body], mood });
-  }, [primaryLocked, secondaryLocked, primaryFont, secondaryFont, filteredFonts, mood]);
+    track('generate', { fonts: [heading, body], mood: withMood });
+  }, [primaryLocked, secondaryLocked, primaryFont, secondaryFont, filteredFonts, filterStyle, mood]);
+
+  const generateRandomPair = useCallback(() => rollPair(), [rollPair]);
+
+  // A filter turned on brings in a pair that fits it there and then; one
+  // turned off leaves the pair, which still fits. Weight and italic show in
+  // the type itself, on whichever faces aren't locked.
+  const handleFilters = ({ fonts, weights, italic, added }) => {
+    setFilteredFonts(fonts);
+    setFilterStyle({ weights, italic });
+    if (italic !== filterStyle.italic && !primaryLocked) setPrimaryControls(c => ({ ...c, italic: italic || undefined }));
+    if (added && fonts.length > 1) { rollPair({ fonts, weights }); return; }
+    if (String(weights) === String(filterStyle.weights)) return;
+    if (!primaryLocked) setPrimaryControls(c => ({ ...c, weight: headingWeight(primaryFont, weights) }));
+    if (!secondaryLocked) setSecondaryControls(c => ({ ...c, weight: bodyWeight(secondaryFont, weights) }));
+  };
+
+  const chooseMood = (next) => {
+    if (next === mood) return;
+    setMood(next);
+    rollPair({ mood: next });
+  };
 
   // ── Ambient text editing ────────────────────────────
   // There's no text box: the specimen is the text. Start typing anywhere
@@ -743,10 +768,10 @@ ${rule('.body', secondaryFont, secondaryControls, bodyLineHeight)}`;
           makeRoom={!!editing}
           setPrimaryFont={setPrimaryFont} setPControls={setPrimaryControls}
           fontList={FONTS}
-          onFilteredListChange={setFilteredFonts}
+          onFilters={handleFilters}
           isTuneOpen={isTuneOpen} setIsTuneOpen={(v) => { setEditTarget(null); setIsTuneOpen(v); }}
           generateRandomPair={generateRandomPair}
-          mood={mood} setMood={setMood}
+          mood={mood} setMood={chooseMood}
           pairReason={pairReason}
           onFontAdded={handleFontAdded}
           onOpenStudio={openStudio}
@@ -761,6 +786,7 @@ ${rule('.body', secondaryFont, secondaryControls, bodyLineHeight)}`;
           leadText={leadText} setLeadText={setLeadText}
           primaryLocked={primaryLocked} setPrimaryLocked={setPrimaryLocked}
           secondaryLocked={secondaryLocked} setSecondaryLocked={setSecondaryLocked}
+          lifted={isTuneOpen}
           editTarget={editing} onEditTarget={(t) => { setEditTarget(t); setIsTuneOpen(false); }}
           bodyLineHeight={bodyLineHeight}
           revealKey={revealKey}
