@@ -42,7 +42,7 @@ function StyleControls({ controls, set, hasItalic }) {
                     { id: 'strike', label: 'Strikethrough', Icon: Strikethrough, on: controls.strike, onToggle: flip('strike') },
                 ]}
             />
-            <DialColor label="Colour" value={controls.color} onChange={(color) => set({ color })} />
+            <DialColor label="Colour" value={controls.color} alpha={controls.op ?? 1} onChange={(color) => set({ color })} />
             <DialSlider label="Opacity" suffix="%" value={Math.round((controls.op ?? 1) * 100)} min={5} max={100} onChange={(v) => set({ op: v >= 100 ? undefined : v / 100 })} />
             <DialSlider label="Outline" suffix="px" value={controls.outline ?? 0} min={0} max={8} step={0.1} precision={1} onChange={(v) => set({ outline: v || undefined })} />
         </div>
