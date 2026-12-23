@@ -6,7 +6,7 @@ import { PALETTES, ASPECTS, ratioOf, fitBox, resolveColor } from '../lib/studio'
 import { download } from '../lib/motionExport';
 import { track } from '../lib/achievements';
 import useElementSize from '../hooks/useElementSize';
-import ScrubField from './ScrubField';
+import DialSlider from './dial/DialSlider';
 import { StudioHeader, StudioPanel, Group, Chip, Swatches, Segmented, stageClass } from './studio/StudioUI';
 
 /**
@@ -93,7 +93,7 @@ export default function LabStudio({ primaryFont, pControls, secondaryFont, sCont
             <div className="flex items-center gap-2">
               <button
                 onClick={() => setSeed(Math.floor(Math.random() * 1e6))}
-                className="h-10 flex-1 rounded-xl border border-border text-[13px] font-semibold flex items-center justify-center gap-2 hover:bg-muted"
+                className="h-10 flex-1 rounded-xl bg-muted text-[13px] font-semibold flex items-center justify-center gap-2 hover:bg-foreground/10"
               >
                 <Shuffle size={14} /> Shuffle
               </button>
@@ -105,7 +105,7 @@ export default function LabStudio({ primaryFont, pControls, secondaryFont, sCont
         >
           <Group title="Pattern">
             <div className="grid grid-cols-3 gap-1.5">
-              {LAB_ORDER.map((m) => <Chip key={m} active={mode === m} onClick={() => setMode(m)} className="rounded-lg py-2">{LAB_MODES[m].label}</Chip>)}
+              {LAB_ORDER.map((m) => <Chip key={m} active={mode === m} onClick={() => setMode(m)}>{LAB_MODES[m].label}</Chip>)}
             </div>
           </Group>
 
@@ -115,7 +115,7 @@ export default function LabStudio({ primaryFont, pControls, secondaryFont, sCont
                 value={word}
                 onChange={(e) => setWord(e.target.value)}
                 aria-label="Word"
-                className="h-10 rounded-xl border border-border bg-card px-3 text-[14px] outline-none focus:ring-2 focus:ring-primary/30"
+                className="h-10 rounded-xl bg-muted px-3 text-[14px] outline-none focus:ring-1 focus:ring-inset focus:ring-foreground/25"
                 style={{ fontFamily: stack(family) }}
               />
             ) : (
@@ -124,7 +124,7 @@ export default function LabStudio({ primaryFont, pControls, secondaryFont, sCont
                 onChange={(e) => setGlyphs(e.target.value)}
                 aria-label="Letters to use"
                 placeholder="Letters to repeat"
-                className="h-10 rounded-xl border border-border bg-card px-3 text-[14px] outline-none focus:ring-2 focus:ring-primary/30"
+                className="h-10 rounded-xl bg-muted px-3 text-[14px] outline-none focus:ring-1 focus:ring-inset focus:ring-foreground/25"
                 style={{ fontFamily: stack(family) }}
               />
             )}
@@ -136,7 +136,7 @@ export default function LabStudio({ primaryFont, pControls, secondaryFont, sCont
                   onChange={(e) => setGlyphs(e.target.value)}
                   aria-label="Pattern letters"
                   placeholder="Pattern letters"
-                  className="h-10 rounded-xl border border-border bg-card px-3 text-[14px] outline-none focus:ring-2 focus:ring-primary/30 text-foreground"
+                  className="h-10 rounded-xl bg-muted px-3 text-[14px] outline-none focus:ring-1 focus:ring-inset focus:ring-foreground/25 text-foreground"
                   style={{ fontFamily: stack(family) }}
                 />
               </label>
@@ -159,19 +159,18 @@ export default function LabStudio({ primaryFont, pControls, secondaryFont, sCont
               </button>
             }
           >
-            <div className="grid grid-cols-2 gap-2">
+            <div className="flex flex-col gap-1.5">
               {LAB_MODES[mode].params.map(([k, label, min, max, step]) => (
-                <ScrubField
+                <DialSlider
                   key={`${mode}-${k}`}
                   label={label}
                   value={p[k]}
                   min={min} max={max} step={step}
                   precision={step < 1 ? (step < 0.01 ? 3 : step < 0.1 ? 2 : 1) : 0}
-                  sensitivity={Math.max(0.5, 180 / ((max - min) / step))}
                   onChange={(v) => setParam(k, v)}
                 />
               ))}
-              <ScrubField label="Seed" value={seed} min={0} max={999999} step={1} sensitivity={4} onChange={setSeed} />
+              <DialSlider label="Seed" value={seed} min={0} max={999999} step={1} onChange={setSeed} />
             </div>
           </Group>
 

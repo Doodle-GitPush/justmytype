@@ -85,7 +85,7 @@ function Swatch({ hex, on, onPick, name = hex.toUpperCase() }) {
 }
 
 /** The picker itself. Mounted only while open, so it starts from the current colour. */
-function ColorPanel({ value, onChange, alpha }) {
+function ColorPanel({ value, onChange, alpha, auto }) {
   const [theme] = useState(readTheme);
   const shown = value ?? rgbToHex(theme.ink);
   // Hue and saturation live here, not in the hex: black has neither, and
@@ -188,7 +188,7 @@ function ColorPanel({ value, onChange, alpha }) {
       </div>
 
       <div role="group" aria-label="Colours" className="grid grid-cols-8 gap-1.5 pt-0.5">
-        <Swatch name="Automatic — black on light, white on dark" on={value === undefined} onPick={() => pick(undefined)} />
+        {auto && <Swatch name="Automatic — black on light, white on dark" on={value === undefined} onPick={() => pick(undefined)} />}
         {PRESETS.map((c) => <Swatch key={c} hex={c} on={value === c} onPick={pick} />)}
       </div>
       {recent.length > 0 && (
@@ -200,11 +200,11 @@ function ColorPanel({ value, onChange, alpha }) {
         </div>
       )}
 
-      <div className="flex items-center gap-2 px-1.5 pt-1 pb-0.5 text-[11px] text-foreground/60" title="How clearly the text stands out from the page (WCAG)">
+      {auto && <div className="flex items-center gap-2 px-1.5 pt-1 pb-0.5 text-[11px] text-foreground/60" title="How clearly the text stands out from the page (WCAG)">
         <span className="flex-1">Contrast</span>
         <span className="tabular-nums">{ratio.toFixed(1)}</span>
         <span className={cn('px-1.5 rounded-md leading-[18px] font-medium', ratio >= 4.5 ? 'bg-foreground text-background' : 'ring-1 ring-inset ring-foreground/25 text-foreground')}>{grade}</span>
-      </div>
+      </div>}
     </div>
   );
 }
@@ -212,8 +212,9 @@ function ColorPanel({ value, onChange, alpha }) {
 /**
  * A colour row that opens the picker. `undefined` means automatic — black on
  * light, white on dark. `alpha` is the text's opacity, for the contrast.
+ * Without `auto` there's always a colour, and no page to contrast it with.
  */
-export default function DialColor({ label, value, onChange, alpha = 1 }) {
+export default function DialColor({ label, value, onChange, alpha = 1, auto = true }) {
   return (
     <Popover>
       <div className={cn(ROW, 'group relative flex items-center gap-1.5 pl-3 pr-[7px] transition-colors hover:bg-foreground/10 has-[[data-state=open]]:bg-foreground/10')}>
@@ -221,7 +222,7 @@ export default function DialColor({ label, value, onChange, alpha = 1 }) {
           <button type="button" aria-label={`${label}: ${value ? value.toUpperCase() : 'automatic'}`} className={cn('absolute inset-0 rounded-xl', FOCUS)} />
         </PopoverTrigger>
         <span className="flex-1 min-w-0 truncate text-foreground/70 pointer-events-none">{label}</span>
-        {value && (
+        {auto && value && (
           <button type="button" onClick={(e) => { onChange(undefined); letGo(e); }} aria-label={`Back to automatic ${label.toLowerCase()}`} title="Back to automatic" className={cn('relative w-6 h-6 rounded-md flex items-center justify-center text-foreground/50 hover:text-foreground hover:bg-foreground/10', FOCUS)}>
             <RotateCcw size={11} />
           </button>
@@ -233,9 +234,9 @@ export default function DialColor({ label, value, onChange, alpha = 1 }) {
         align="end"
         sideOffset={6}
         collisionPadding={12}
-        className="w-[262px] max-h-[var(--radix-popover-content-available-height)] overflow-y-auto scrollbar-hide p-1.5 rounded-[18px] bg-card border-border shadow-[0_24px_60px_-20px_rgb(0_0_0/0.35)]"
+        className="z-[120] w-[262px] max-h-[var(--radix-popover-content-available-height)] overflow-y-auto scrollbar-hide p-1.5 rounded-[18px] bg-card border-border shadow-[0_24px_60px_-20px_rgb(0_0_0/0.35)]"
       >
-        <ColorPanel value={value} onChange={onChange} alpha={alpha} />
+        <ColorPanel value={value} onChange={onChange} alpha={alpha} auto={auto} />
       </PopoverContent>
     </Popover>
   );

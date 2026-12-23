@@ -2,6 +2,7 @@ import { useEffect, useMemo, useRef, useState } from 'react';
 import { Trophy, ArrowRight, RotateCcw, Eye } from 'lucide-react';
 import { FONT_METADATA } from '../data/fonts';
 import { whenFontReady } from '../lib/fontLoader';
+import { UNREADABLE } from '../lib/pairing';
 import { stack } from '../lib/typeStyles';
 import { track } from '../lib/achievements';
 import { gsap, prefersReducedMotion } from '@/lib/gsap';
@@ -24,7 +25,7 @@ const ROUNDS = 6;
 
 const pickFonts = () => {
   const pool = FONT_METADATA.filter((m) =>
-    (m.pop ?? 9999) < 400 && !m.script && m.subsets?.includes('latin') &&
+    (m.pop ?? 9999) < 400 && !m.script && !UNREADABLE.test(m.family) && m.subsets?.includes('latin') &&
     (m.category === 'Serif' || m.category === 'Sans Serif' || m.category === 'Display')
   );
   return pool.sort(() => Math.random() - 0.5).slice(0, ROUNDS).map((m) => m.family);

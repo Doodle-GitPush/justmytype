@@ -7,7 +7,7 @@ import { download } from '../lib/motionExport';
 import { track } from '../lib/achievements';
 import { ASPECTS } from '../lib/studio';
 import useElementSize from '../hooks/useElementSize';
-import ScrubField from './ScrubField';
+import DialSlider from './dial/DialSlider';
 import { StudioHeader, StudioPanel, Group, Chip, ColorField, Segmented, stageClass } from './studio/StudioUI';
 import { cn } from '@/lib/utils';
 
@@ -148,11 +148,11 @@ export default function PosterStudio({ primaryFont, pControls, secondaryFont, sC
     const family = families[layer.role];
     const range = weightRangeFor(family);
     if (range) {
-      return <ScrubField label="Weight" value={layer.weight} min={range[0]} max={range[1]} step={1} sensitivity={0.6} onChange={(v) => update(layer.id, { weight: v })} />;
+      return <DialSlider label="Weight" value={layer.weight} min={range[0]} max={range[1]} step={1} onChange={(v) => update(layer.id, { weight: v })} />;
     }
     const ws = FONT_METADATA.find((m) => m.family === family)?.weights ?? [400];
     const value = ws.includes(layer.weight) ? layer.weight : ws[0];
-    return <ScrubField label="Weight" values={ws} value={value} sensitivity={10} disabled={ws.length === 1} onChange={(v) => update(layer.id, { weight: v })} />;
+    return <DialSlider label="Weight" values={ws} value={value} disabled={ws.length === 1} onChange={(v) => update(layer.id, { weight: v })} />;
   };
 
   return (
@@ -238,7 +238,7 @@ export default function PosterStudio({ primaryFont, pControls, secondaryFont, sC
             <>
               <Group title="Start from a template">
                 <div className="grid grid-cols-3 gap-1.5">
-                  {TEMPLATES.map((t) => <Chip key={t.id} onClick={() => applyTemplate(t)} className="rounded-lg py-2">{t.label}</Chip>)}
+                  {TEMPLATES.map((t) => <Chip key={t.id} onClick={() => applyTemplate(t)}>{t.label}</Chip>)}
                 </div>
               </Group>
 
@@ -256,11 +256,11 @@ export default function PosterStudio({ primaryFont, pControls, secondaryFont, sC
                   onChange={(t) => (t === 'image' && !poster.bg.image ? imageInput.current?.click() : setBg({ type: t }))}
                   options={[{ id: 'solid', label: 'Solid' }, { id: 'gradient', label: 'Gradient' }, { id: 'image', label: 'Image' }]}
                 />
-                <div className="grid grid-cols-2 gap-2">
+                <div className="flex flex-col gap-1.5">
                   <ColorField label={poster.bg.type === 'gradient' ? 'From' : 'Fill'} value={poster.bg.a} onChange={(v) => setBg({ a: v })} />
                   {poster.bg.type === 'gradient' && <ColorField label="To" value={poster.bg.b} onChange={(v) => setBg({ b: v })} />}
                   {poster.bg.type === 'gradient' && (
-                    <ScrubField label="Angle" suffix="°" value={poster.bg.angle} min={0} max={360} step={1} sensitivity={1} onChange={(v) => setBg({ angle: v })} />
+                    <DialSlider label="Angle" suffix="°" value={poster.bg.angle} min={0} max={360} step={1} onChange={(v) => setBg({ angle: v })} />
                   )}
                 </div>
                 {poster.bg.type === 'image' && (
@@ -281,11 +281,11 @@ export default function PosterStudio({ primaryFont, pControls, secondaryFont, sC
                   </button>
                 }
               >
-                <div className="flex flex-col rounded-xl border border-border overflow-hidden divide-y divide-border">
+                <div className="flex flex-col gap-1.5">
                   {[...poster.layers].reverse().map((l) => (
                     <div
                       key={l.id}
-                      className={cn('group flex items-center gap-0.5 pl-3 pr-1 h-10 transition-colors', l.id === selectedId ? 'bg-primary/10' : 'hover:bg-muted/60')}
+                      className={cn('group flex items-center gap-0.5 pl-3 pr-1 h-9 rounded-xl transition-colors', l.id === selectedId ? 'bg-foreground/[0.17]' : 'bg-muted hover:bg-foreground/10')}
                     >
                       <button onClick={() => setSelectedId(l.id)} className="flex-1 min-w-0 text-left text-[13px] truncate" style={{ fontFamily: stack(families[l.role]) }}>
                         {l.text.replace(/\n/g, ' ') || '(empty)'}
@@ -310,7 +310,7 @@ export default function PosterStudio({ primaryFont, pControls, secondaryFont, sC
                       onChange={(e) => update(selected.id, { text: e.target.value })}
                       rows={2}
                       aria-label="Layer text"
-                      className="w-full resize-none rounded-xl border border-border bg-card px-3 py-2 text-[13px] outline-none focus:ring-2 focus:ring-primary/30"
+                      className="w-full resize-none rounded-xl bg-muted px-3 py-2 text-[13px] outline-none focus:ring-1 focus:ring-inset focus:ring-foreground/25"
                     />
                     <Segmented
                       value={selected.role}
@@ -323,11 +323,11 @@ export default function PosterStudio({ primaryFont, pControls, secondaryFont, sC
                   </Group>
 
                   <Group title="Typography">
-                    <div className="grid grid-cols-2 gap-2">
-                      <ScrubField label="Size" value={selected.size} min={8} max={1200} step={1} sensitivity={1} onChange={(v) => update(selected.id, { size: v })} />
+                    <div className="flex flex-col gap-1.5">
+                      <DialSlider label="Size" value={selected.size} min={8} max={600} inputMax={1200} step={1} onChange={(v) => update(selected.id, { size: v })} />
                       {weightField(selected)}
-                      <ScrubField label="Line" value={selected.lh} min={0.6} max={2.5} step={0.01} precision={2} sensitivity={4} onChange={(v) => update(selected.id, { lh: v })} />
-                      <ScrubField label="Letter" value={selected.ls} min={-0.2} max={1} step={0.01} precision={2} sensitivity={6} onChange={(v) => update(selected.id, { ls: v })} />
+                      <DialSlider label="Line height" value={selected.lh} min={0.6} max={2.5} step={0.01} precision={2} onChange={(v) => update(selected.id, { lh: v })} />
+                      <DialSlider label="Letter spacing" value={selected.ls} min={-0.2} max={1} step={0.01} precision={2} onChange={(v) => update(selected.id, { ls: v })} />
                     </div>
                     <div className="flex gap-2">
                       <Segmented
@@ -341,9 +341,9 @@ export default function PosterStudio({ primaryFont, pControls, secondaryFont, sC
                   </Group>
 
                   <Group title="Transform">
-                    <div className="grid grid-cols-2 gap-2">
-                      <ScrubField label="Rotate" suffix="°" value={selected.rotation} min={-180} max={180} step={1} sensitivity={1} onChange={(v) => update(selected.id, { rotation: v })} />
-                      <ScrubField label="Opacity" value={selected.opacity} min={0} max={1} step={0.01} precision={2} sensitivity={3} onChange={(v) => update(selected.id, { opacity: v })} />
+                    <div className="flex flex-col gap-1.5">
+                      <DialSlider label="Rotate" suffix="°" value={selected.rotation} min={-180} max={180} step={1} onChange={(v) => update(selected.id, { rotation: v })} />
+                      <DialSlider label="Opacity" value={selected.opacity} min={0} max={1} step={0.01} precision={2} onChange={(v) => update(selected.id, { opacity: v })} />
                     </div>
                   </Group>
 
@@ -355,17 +355,17 @@ export default function PosterStudio({ primaryFont, pControls, secondaryFont, sC
                       </button>
                     }
                   >
-                    <div className="grid grid-cols-2 gap-2">
+                    <div className="flex flex-col gap-1.5">
                       <ColorField label="Fill" value={selected.color} onChange={(v) => update(selected.id, { color: v, fill: true })} />
-                      <ColorField label="Line" value={selected.strokeColor} onChange={(v) => update(selected.id, { strokeColor: v })} />
+                      <ColorField label="Outline colour" value={selected.strokeColor} onChange={(v) => update(selected.id, { strokeColor: v })} />
                     </div>
-                    <ScrubField label="Outline" suffix="px" value={selected.stroke} min={0} max={30} step={0.5} precision={1} sensitivity={4} onChange={(v) => update(selected.id, { stroke: v })} />
+                    <DialSlider label="Outline" suffix="px" value={selected.stroke} min={0} max={30} step={0.5} precision={1} onChange={(v) => update(selected.id, { stroke: v })} />
                   </Group>
 
                   <Group title="Blend">
                     <div className="grid grid-cols-3 gap-1.5">
                       {BLENDS.map((b) => (
-                        <Chip key={b} active={selected.blend === b} onClick={() => update(selected.id, { blend: b })} className="capitalize rounded-lg px-1">{b}</Chip>
+                        <Chip key={b} active={selected.blend === b} onClick={() => update(selected.id, { blend: b })} className="capitalize px-1">{b}</Chip>
                       ))}
                     </div>
                   </Group>

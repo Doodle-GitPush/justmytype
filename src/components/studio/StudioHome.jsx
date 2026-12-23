@@ -58,14 +58,14 @@ export default function StudioHome({
                 <button
                     onClick={() => onSection('pair')}
                     aria-label="Back to editor"
-                    className="justify-self-start flex items-center gap-2 border border-border px-3 sm:px-4 py-2 rounded-full text-[13px] font-semibold hover:bg-card"
+                    className="justify-self-start flex items-center gap-2 h-9 bg-card border border-border px-3 sm:pr-4 rounded-full text-[13px] font-medium transition-all hover:border-foreground/30 active:scale-95"
                 >
                     <ArrowLeft size={16} /> <span className="hidden sm:inline">Editor</span>
                 </button>
                 <ModeSwitch value={section} onChange={onSection} />
                 <button
                     onClick={onAchievements}
-                    className="justify-self-end flex items-center gap-2 border border-border px-3 py-2 rounded-full text-[13px] font-semibold hover:bg-card"
+                    className="justify-self-end flex items-center gap-2 h-9 bg-card border border-border px-3 rounded-full text-[13px] font-medium transition-all hover:border-foreground/30 active:scale-95"
                     aria-label={`Achievements, ${unlocked} of ${ACHIEVEMENTS.length} unlocked`}
                 >
                     <Trophy size={15} className="text-amber-500" />

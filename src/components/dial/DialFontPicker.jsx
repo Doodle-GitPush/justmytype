@@ -13,7 +13,7 @@ const VISIBLE = 9;
 const OVERSCAN = 4;
 
 /** One font, in its own letters once they've arrived. */
-function FontRow({ family, top, id, active, selected, onHover, onPick }) {
+function FontRow({ family, top, id, active, selected, note, onHover, onPick }) {
   const [face, setFace] = useState(() => readyPreview(family));
   useEffect(() => {
     if (face) return undefined;
@@ -41,13 +41,16 @@ function FontRow({ family, top, id, active, selected, onHover, onPick }) {
       >
         {family}
       </span>
+      {note && <span className="shrink-0 text-[10.5px] text-foreground/45">{note}</span>}
       {selected && <Check size={14} className="shrink-0 text-foreground" />}
     </div>
   );
 }
 
 /** Search and list. Mounted only while open, so each visit starts fresh, at the current font. */
-function FontList({ font, fontList, onPick }) {
+function FontList({ font, fontList: all, pinned, onPick }) {
+  // Pinned fonts lead the list instead of sitting at their letter.
+  const fontList = useMemo(() => (pinned?.length ? [...pinned, ...all.filter((f) => !pinned.includes(f))] : all), [all, pinned]);
   const listId = useId();
   const scroller = useRef(null);
   const [query, setQuery] = useState('');
@@ -130,6 +133,7 @@ function FontList({ font, fontList, onPick }) {
                 top={(first + i) * ROW_H}
                 active={first + i === active}
                 selected={f === font}
+                note={pinned?.includes(f) ? 'Your pair' : undefined}
                 onHover={() => setActive(first + i)}
                 onPick={() => onPick(f)}
               />
@@ -145,9 +149,10 @@ function FontList({ font, fontList, onPick }) {
 
 /**
  * The font row and its list: every family, each shown in its own letters,
- * with search, arrow keys and your own files (picked or dropped).
+ * with search, arrow keys and your own files (picked or dropped). `pinned`
+ * fonts come first.
  */
-export default function DialFontPicker({ font, onChange, fontList = FONTS }) {
+export default function DialFontPicker({ font, onChange, fontList = FONTS, pinned }) {
   const [open, setOpen] = useState(false);
   const [error, setError] = useState(null);
   const [uploading, setUploading] = useState(false);
@@ -196,9 +201,9 @@ export default function DialFontPicker({ font, onChange, fontList = FONTS }) {
         onDragOver={(e) => { e.preventDefault(); setDragOver(true); }}
         onDragLeave={() => setDragOver(false)}
         onDrop={(e) => { e.preventDefault(); setDragOver(false); upload(e.dataTransfer.files?.[0]); }}
-        className="w-[var(--radix-popover-trigger-width)] max-h-[var(--radix-popover-content-available-height)] flex flex-col p-1.5 rounded-[18px] bg-card border-border shadow-[0_24px_60px_-20px_rgb(0_0_0/0.35)]"
+        className="z-[120] w-[var(--radix-popover-trigger-width)] max-h-[var(--radix-popover-content-available-height)] flex flex-col p-1.5 rounded-[18px] bg-card border-border shadow-[0_24px_60px_-20px_rgb(0_0_0/0.35)]"
       >
-        <FontList font={font} fontList={fontList} onPick={pick} />
+        <FontList font={font} fontList={fontList} pinned={pinned} onPick={pick} />
         <input ref={fileRef} type="file" accept=".ttf,.otf,.woff,.woff2" className="hidden" onChange={(e) => upload(e.target.files?.[0])} />
         <button
           type="button"

@@ -172,7 +172,7 @@ export default function MatchGame({ onExit, onApply }) {
           onClick={() => setShowLiked((v) => !v)}
           aria-pressed={showLiked}
           aria-label="Liked pairs"
-          className={cn('h-10 px-4 rounded-full border text-[13px] font-semibold flex items-center gap-2', showLiked ? 'bg-primary text-primary-foreground border-primary' : 'border-border hover:bg-muted')}
+          className={cn('h-9 px-4 rounded-full border text-[13px] font-medium flex items-center gap-2 transition-all active:scale-95', showLiked ? 'bg-primary text-primary-foreground border-primary' : 'bg-card border-border hover:border-foreground/30')}
         >
           <Heart size={15} /> <span className="hidden sm:inline">Liked</span>
         </button>
@@ -180,9 +180,7 @@ export default function MatchGame({ onExit, onApply }) {
 
       <div className="flex-1 min-h-0 flex flex-col lg:flex-row">
         <div className="flex-1 flex flex-col items-center justify-center gap-5 p-4 overflow-hidden">
-          <div className="max-w-full overflow-x-auto scrollbar-hide">
-            <Segmented fit className="w-max" value={mood} onChange={changeMood} options={MOODS} />
-          </div>
+          <Segmented name="Mood" className="w-[420px] max-w-[92vw]" value={mood} onChange={changeMood} options={MOODS} />
 
           <div className="relative w-[360px] max-w-[88vw] h-[500px] max-h-[60vh]">
             {cards[2] && <Card key={cards[2].key} card={cards[2]} className="scale-[0.9] translate-y-6 opacity-50" />}
@@ -219,8 +217,8 @@ export default function MatchGame({ onExit, onApply }) {
         </div>
 
         {showLiked && (
-          <aside className="lg:w-[340px] shrink-0 border-t lg:border-t-0 lg:border-l border-border overflow-y-auto bg-background max-h-[45vh] lg:max-h-none">
-            <div className="px-4 sm:px-5 py-4 flex items-center justify-between border-b border-border sticky top-0 bg-background/95 backdrop-blur z-10">
+          <aside className="lg:w-[320px] shrink-0 lg:mt-2 lg:mb-5 lg:mr-6 rounded-t-[24px] lg:rounded-[24px] border border-border overflow-y-auto scrollbar-hide bg-card lg:shadow-[0_24px_60px_-20px_rgb(0_0_0/0.25)] max-h-[45vh] lg:max-h-none">
+            <div className="px-4 sm:px-5 py-4 flex items-center justify-between sticky top-0 bg-card z-10">
               <span className="text-[13px] font-semibold">Liked pairs</span>
               <span className="text-[12px] text-muted-foreground tabular-nums">{store.liked.length}</span>
             </div>
@@ -237,8 +235,8 @@ export default function MatchGame({ onExit, onApply }) {
                 </div>
               )}
               {store.liked.map((p) => (
-                <div key={`${p.heading}|${p.body}`} className="group rounded-2xl border border-border bg-card p-3 flex items-center gap-3 hover:border-foreground/20 transition-colors">
-                  <div className="w-12 h-12 rounded-xl bg-muted flex items-center justify-center text-[22px] shrink-0" style={{ fontFamily: stack(p.heading), fontWeight: 700 }}>Aa</div>
+                <div key={`${p.heading}|${p.body}`} className="group rounded-2xl bg-muted p-2 flex items-center gap-3">
+                  <div className="w-12 h-12 rounded-xl bg-card flex items-center justify-center text-[22px] shrink-0" style={{ fontFamily: stack(p.heading), fontWeight: 700 }}>Aa</div>
                   <div className="flex-1 min-w-0">
                     <div className="text-[15px] leading-tight truncate" style={{ fontFamily: stack(p.heading), fontWeight: 700 }}>{p.heading}</div>
                     <div className="text-[12px] text-muted-foreground truncate" style={{ fontFamily: stack(p.body) }}>{p.body}</div>

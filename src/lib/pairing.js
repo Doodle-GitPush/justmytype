@@ -86,6 +86,9 @@ export const metaFor = (family) => metaMap().get(family);
 // Families designed around another script (Noto Sans JP, Krub, Amiri…)
 // only carry Latin as a supporting cast — and small-caps / hairline cuts
 // were never meant to set a paragraph.
+/** Barcodes, icons, blanked-out text: fonts with no letters to look at. */
+export const UNREADABLE = /\b(Barcode|Icons|Symbols|Emoji|Redacted|Yarndings)\b|^Flow (Block|Circular|Rounded)$|^Adobe Blank/;
+
 const isLatinFirst = (m) => !m.script && (!m.subsets || m.subsets.includes('latin'));
 const NOT_FOR_BODY = /\b(SC|Display|Caps|Hairline|Stencil|Decorative|Outline|Shadow|Inline)\b/;
 
@@ -206,7 +209,7 @@ export function generatePair({ pool, mood = 'any', lockedHeading, lockedBody }) 
 
   const candidates = pool
     .map((f) => map.get(f))
-    .filter(Boolean)
+    .filter((m) => m && !UNREADABLE.test(m.family))
     .sort((a, b) => pop(a) - pop(b));
 
   const latin = candidates.filter(isLatinFirst);

@@ -5,10 +5,11 @@ import { KINETIC_EFFECTS, KINETIC_EFFECT_ORDER, defaultParams } from '../lib/kin
 import { stack, fxStyle } from '../lib/typeStyles';
 import { recordVideo, recordGif, snapshotPng, download, videoFormat } from '../lib/motionExport';
 import { track } from '../lib/achievements';
-import ScrubField from './ScrubField';
-import { StudioHeader, StudioPanel, Group, Chip, Swatches, Segmented, stageClass } from './studio/StudioUI';
+import DialSlider from './dial/DialSlider';
+import { StudioHeader, StudioPanel, Group, Chip, Swatches, Segmented, stageClass, PILL } from './studio/StudioUI';
 import useElementSize from '../hooks/useElementSize';
 import { PALETTES, ASPECTS, ratioOf, fitBox } from '../lib/studio';
+import { cn } from '@/lib/utils';
 
 /**
  * Animate — a full-screen kinetic-typography studio. Pick an effect, tune
@@ -164,7 +165,7 @@ export default function AnimateStudio({ primaryFont, pControls, secondaryFont, s
         <button
           onClick={() => setPlaying((v) => !v)}
           aria-label={playing ? 'Pause' : 'Play'}
-          className="w-10 h-10 rounded-full border border-border flex items-center justify-center hover:bg-muted"
+          className={cn(PILL, 'w-9')}
         >
           {playing ? <Pause size={16} /> : <Play size={16} />}
         </button>
@@ -216,6 +217,7 @@ export default function AnimateStudio({ primaryFont, pControls, secondaryFont, s
                 />
                 {format !== 'png' && (
                   <Segmented
+                    className="w-[112px] shrink-0"
                     value={seconds}
                     onChange={setSeconds}
                     options={[3, 5, 8].map((n) => ({ id: n, label: `${n}s` }))}
@@ -230,7 +232,7 @@ export default function AnimateStudio({ primaryFont, pControls, secondaryFont, s
                       <Loader2 size={14} className="animate-spin" /> {job.label} · {Math.round(job.progress * 100)}%
                     </div>
                   </div>
-                  <button onClick={() => abortRef.current?.abort()} aria-label="Cancel export" className="w-10 h-10 rounded-xl border border-border flex items-center justify-center hover:bg-muted">
+                  <button onClick={() => abortRef.current?.abort()} aria-label="Cancel export" className="w-10 h-10 rounded-xl bg-muted flex items-center justify-center hover:bg-foreground/10">
                     <X size={15} />
                   </button>
                 </div>
@@ -250,7 +252,7 @@ export default function AnimateStudio({ primaryFont, pControls, secondaryFont, s
           <Group title="Effect">
             <div className="grid grid-cols-3 gap-1.5">
               {KINETIC_EFFECT_ORDER.map((key) => (
-                <Chip key={key} active={styleKey === key} onClick={() => setStyleKey(key)} className="rounded-lg px-2 py-2">
+                <Chip key={key} active={styleKey === key} onClick={() => setStyleKey(key)} className="px-2">
                   {KINETIC_EFFECTS[key].label}
                 </Chip>
               ))}
@@ -268,16 +270,15 @@ export default function AnimateStudio({ primaryFont, pControls, secondaryFont, s
               </button>
             }
           >
-            <div className="grid grid-cols-2 gap-2">
-              <ScrubField label="Speed" suffix="×" value={speed} min={0.1} max={4} step={0.05} precision={2} sensitivity={4} onChange={setSpeed} />
+            <div className="flex flex-col gap-1.5">
+              <DialSlider label="Speed" suffix="×" value={speed} min={0.1} max={4} step={0.05} precision={2} onChange={setSpeed} />
               {KINETIC_EFFECTS[styleKey].params.map(([key, label, min, max, step]) => (
-                <ScrubField
+                <DialSlider
                   key={`${styleKey}-${key}`}
                   label={label}
                   value={params[key]}
                   min={min} max={max} step={step}
                   precision={step < 1 ? (step < 0.1 ? 2 : 1) : 0}
-                  sensitivity={Math.max(0.5, 180 / ((max - min) / step))}
                   onChange={(v) => setParam(key, v)}
                 />
               ))}
@@ -291,7 +292,7 @@ export default function AnimateStudio({ primaryFont, pControls, secondaryFont, s
               onChange={(e) => setText(e.target.value)}
               rows={2}
               aria-label="Animated text"
-              className="w-full resize-none rounded-xl border border-border bg-card px-3 py-2 text-[13px] outline-none focus:ring-2 focus:ring-primary/30"
+              className="w-full resize-none rounded-xl bg-muted px-3 py-2 text-[13px] outline-none focus:ring-1 focus:ring-inset focus:ring-foreground/25"
             />
             <Segmented
               value={role}
@@ -301,7 +302,7 @@ export default function AnimateStudio({ primaryFont, pControls, secondaryFont, s
                 { id: 'secondary', label: secondaryFont, style: { fontFamily: stack(secondaryFont) } },
               ]}
             />
-            <ScrubField label="Size" suffix="px" value={size} min={24} max={260} step={1} sensitivity={2} onChange={setSize} />
+            <DialSlider label="Size" suffix="px" value={size} min={24} max={260} step={1} onChange={setSize} />
           </Group>
 
           <Group title="Look">

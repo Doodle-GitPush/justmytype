@@ -1,51 +1,58 @@
 import { ArrowLeft } from 'lucide-react';
+import { readHex } from '../../lib/color';
 import { cn } from '@/lib/utils';
+import DialColor from '../dial/DialColor';
+import DialSegmented from '../dial/DialSegmented';
+import { FOCUS, letGo, ROW } from '../dial/row';
+
+/**
+ * The studios' shared parts, in the same dial controls as the type editor.
+ */
+
+/** Text boxes and quiet buttons, shaped like the rows around them. */
+export const FIELD = 'w-full rounded-xl bg-muted px-3 text-[13px] text-foreground placeholder:text-foreground/40 outline-none focus:ring-1 focus:ring-inset focus:ring-foreground/25';
+export const PILL = 'h-9 rounded-full border border-border bg-card text-foreground text-[13px] font-medium flex items-center justify-center gap-2 transition-all hover:border-foreground/30 active:scale-95';
 
 /** Top bar shared by every full-screen studio. */
 export function StudioHeader({ title, subtitle, subtitleStyle, onExit, children }) {
   return (
-    <div className="flex items-center justify-between gap-3 px-4 sm:px-6 py-3 border-b border-border shrink-0">
-      <button
-        onClick={onExit}
-        aria-label="Back to editor"
-        className="flex items-center gap-2 bg-card border border-border px-4 py-2 rounded-full text-[13px] font-semibold transition-all hover:bg-card text-foreground"
-      >
-        <ArrowLeft size={16} />
+    <div className="grid grid-cols-[1fr_auto_1fr] items-center gap-3 px-4 sm:px-6 pt-4 pb-2 shrink-0">
+      <button onClick={onExit} aria-label="Back to editor" className={cn(PILL, 'justify-self-start px-3 sm:pr-4')}>
+        <ArrowLeft size={15} />
         <span className="hidden sm:inline">Back</span>
       </button>
-      <div className="flex items-center gap-2 text-[13px] text-muted-foreground truncate">
+      <div className="flex items-center gap-1.5 text-[13px] text-muted-foreground min-w-0">
         <span className="hidden sm:inline">{title}</span>
         {subtitle && <span className="text-foreground font-medium truncate max-w-[40vw]" style={subtitleStyle}>{subtitle}</span>}
       </div>
-      <div className="flex items-center gap-2 min-w-[40px] justify-end">{children}</div>
+      <div className="flex items-center gap-2 justify-self-end">{children}</div>
     </div>
   );
 }
 
 /**
- * The inspector column every studio uses: an optional segmented switcher
- * on top, scrolling sections in the middle (separated by hairlines rather
- * than floating in one long list), and a footer pinned to the bottom so
- * the primary action never scrolls out of reach.
+ * The inspector every studio uses: a card beside the stage (a sheet under it
+ * on phones), with an optional switcher on top, groups that scroll, and a
+ * footer that stays put so the main action never scrolls out of reach.
  */
 export function StudioPanel({ top, footer, children }) {
   return (
-    <aside className="flex-1 lg:flex-none lg:w-[340px] min-h-0 shrink-0 border-t lg:border-t-0 lg:border-l border-border bg-card flex flex-col">
-      {top && <div className="px-4 sm:px-5 pt-4 pb-1 shrink-0">{top}</div>}
-      <div className="flex-1 min-h-0 overflow-y-auto px-4 sm:px-5 divide-y divide-border/60">{children}</div>
-      {footer && <div className="shrink-0 border-t border-border px-4 sm:px-5 py-3.5 bg-card/60 flex flex-col gap-2.5">{footer}</div>}
+    <aside className="flex-1 lg:flex-none lg:w-[320px] min-h-0 shrink-0 lg:mt-2 lg:mb-5 lg:mr-6 rounded-t-[24px] lg:rounded-[24px] border border-border bg-card overflow-hidden flex flex-col lg:shadow-[0_24px_60px_-20px_rgb(0_0_0/0.25)]">
+      {top && <div className="px-3 pt-3 pb-1 shrink-0">{top}</div>}
+      <div className="flex-1 min-h-0 overflow-y-auto scrollbar-hide px-3 py-1.5">{children}</div>
+      {footer && <div className="shrink-0 border-t border-border p-3 flex flex-col gap-1.5">{footer}</div>}
     </aside>
   );
 }
 
 /** The stage beside a StudioPanel — fixed share of the screen on mobile, the rest on desktop. Transparent, so the dotted page shows. */
-export const stageClass = 'h-[50vh] lg:h-auto flex-none lg:flex-1 min-h-0';
+export const stageClass = 'h-[46vh] lg:h-auto flex-none lg:flex-1 min-h-0';
 
 export function Group({ title, children, aside }) {
   return (
-    <section className="flex flex-col gap-3 py-5">
-      <div className="flex items-center justify-between min-h-[20px]">
-        <h3 className="text-[11px] font-semibold text-foreground">{title}</h3>
+    <section className="flex flex-col gap-1.5 py-2.5">
+      <div className="flex items-center justify-between min-h-[20px] px-0.5">
+        <h3 className="text-[12px] font-medium text-foreground">{title}</h3>
         {aside}
       </div>
       {children}
@@ -53,43 +60,39 @@ export function Group({ title, children, aside }) {
   );
 }
 
-/** iOS-style segmented control — one choice out of a few. */
-// `fit` sizes each option to its label (for a scrolling strip) instead of
-// sharing the width equally and truncating.
-export function Segmented({ options, value, onChange, className, fit = false }) {
+/** One choice out of a few. `fit` sizes each option to its label, for a strip that scrolls. */
+export function Segmented({ options, value, onChange, className, name, fit = false }) {
+  if (!fit) return <DialSegmented tabs name={name} options={options} value={value} onChange={onChange} className={className} />;
   return (
-    <div role="tablist" className={cn('flex p-1 bg-card border border-border rounded-full gap-1', className)}>
+    <div role="tablist" aria-label={name} className={cn(ROW, 'flex p-[3px] gap-[3px]', className)}>
       {options.map((o) => (
         <button
           key={o.id}
           type="button"
           role="tab"
           aria-selected={value === o.id}
-          onClick={() => onChange(o.id)}
-          className={cn(
-            fit ? 'shrink-0 whitespace-nowrap px-3' : 'flex-1 min-w-0 truncate px-2.5',
-            'py-1.5 rounded-full text-[12px] font-medium transition-all',
-            value === o.id ? 'bg-foreground text-background' : 'text-muted-foreground hover:text-foreground'
-          )}
+          onClick={(e) => { onChange(o.id); letGo(e); }}
+          className={cn('shrink-0 whitespace-nowrap px-3 rounded-[9px] transition-colors', FOCUS, value === o.id ? 'bg-foreground text-background' : 'text-foreground/60 hover:text-foreground')}
           style={o.style}
         >
           {o.label}
-          {o.badge !== undefined && <span className="ml-1 opacity-60 tabular-nums">{o.badge}</span>}
         </button>
       ))}
     </div>
   );
 }
 
+/** A tile that's on or off, or that just does something. */
 export function Chip({ active, onClick, children, className, ...props }) {
   return (
     <button
       type="button"
-      onClick={onClick}
+      onClick={(e) => { onClick?.(e); letGo(e); }}
       aria-pressed={active}
       className={cn(
-        'px-3 py-1.5 rounded-full text-[12px] font-medium border transition-colors disabled:opacity-50',
-        active ? 'bg-foreground text-background border-foreground' : 'bg-card text-foreground/80 border-border hover:text-foreground hover:border-foreground/30',
+        ROW, FOCUS,
+        'px-3 truncate transition-[background-color,color,scale] duration-150 active:scale-[0.97] disabled:opacity-50',
+        active ? 'bg-foreground text-background' : 'text-foreground/70 hover:text-foreground hover:bg-foreground/10',
         className
       )}
       {...props}
@@ -101,15 +104,16 @@ export function Chip({ active, onClick, children, className, ...props }) {
 
 export function Swatches({ palettes, value, onChange }) {
   return (
-    <div className="flex flex-wrap gap-2.5">
+    <div role="group" aria-label="Colours" className="grid gap-1.5 p-0.5" style={{ gridTemplateColumns: `repeat(${palettes.length}, minmax(0, 1fr))` }}>
       {palettes.map((p) => (
         <button
           key={p.id}
-          onClick={() => onChange(p.id)}
+          type="button"
+          onClick={(e) => { onChange(p.id); letGo(e); }}
           aria-pressed={value === p.id}
           aria-label={p.label}
           title={p.label}
-          className={cn('w-8 h-8 rounded-full flex items-center justify-center text-[12px] font-bold transition-all ring-offset-2 ring-offset-background', value === p.id ? 'ring-2 ring-primary' : 'ring-1 ring-border hover:ring-foreground/30')}
+          className={cn('h-9 rounded-[10px] flex items-center justify-center text-[12px] font-bold transition-[box-shadow,scale] duration-150 active:scale-95 ring-offset-2 ring-offset-card', FOCUS, value === p.id ? 'ring-2 ring-foreground' : 'ring-1 ring-foreground/15 ring-offset-0 hover:ring-foreground/40')}
           style={{ background: p.bg, color: p.fg }}
         >
           Aa
@@ -119,13 +123,7 @@ export function Swatches({ palettes, value, onChange }) {
   );
 }
 
-/** A colour well with its hex value. */
+/** A colour that always has a value of its own. */
 export function ColorField({ label, value, onChange }) {
-  return (
-    <label className="flex items-center gap-2 h-8 rounded-lg border border-border bg-card px-2 text-[11px] text-muted-foreground">
-      <input type="color" value={value} onChange={(e) => onChange(e.target.value)} className="w-5 h-5 rounded border-0 bg-transparent p-0 cursor-pointer" />
-      <span className="uppercase tracking-wider font-semibold">{label}</span>
-      <span className="ml-auto font-mono text-foreground">{value}</span>
-    </label>
-  );
+  return <DialColor label={label} value={readHex(String(value ?? '')) ?? '#000000'} onChange={onChange} auto={false} />;
 }
