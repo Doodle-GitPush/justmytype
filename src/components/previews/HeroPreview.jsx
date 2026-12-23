@@ -1,27 +1,25 @@
 import { useRef } from 'react';
-import { Layers, Zap, ShieldCheck } from 'lucide-react';
+import { ArrowRight } from 'lucide-react';
 import { gsap, useGSAP, SplitText, ScrollTrigger, EASE, DUR, prefersReducedMotion } from '@/lib/gsap';
-import { SAMPLE } from '../../data/content';
-import { faceOf } from '../../lib/typeStyles';
+import { FONT_METADATA } from '../../data/fonts';
+import { pageType } from '../../lib/pageType';
+import { cn } from '@/lib/utils';
 
-const NAV_LINKS = ['Product', 'Resources', 'Pricing'];
-const FEATURES = [
-  { icon: Layers, title: SAMPLE.cardTitles[0], body: SAMPLE.cardBodies[0] },
-  { icon: Zap, title: SAMPLE.cardTitles[1], body: SAMPLE.cardBodies[1] },
-  { icon: ShieldCheck, title: SAMPLE.cardTitles[2], body: SAMPLE.cardBodies[2] },
-];
+const NAV_LINKS = ['Styles', 'Glyphs', 'Licensing'];
+const HEADLINE = [[90, 30, 4.2, 56], [50, 34, 5.6, 76], [24, 42, 7.2, 104], [0, 54, 11, 168]];
+const TICKER = ['Hamburgefonstiv', 'Quartz & Jade', 'Sphinx', 'No. 1984', 'Waltz', 'Øresund', 'Fjordic', '“Vexed?”'];
+const WEIGHT_NAMES = { 100: 'Thin', 200: 'Extra Light', 300: 'Light', 400: 'Regular', 500: 'Medium', 600: 'Semi Bold', 700: 'Bold', 800: 'Extra Bold', 900: 'Black' };
 
-/**
- * A full scrollable site — nav, hero, features, testimonial, CTA, footer —
- * kept deliberately plain: one thin-bordered frame, no macOS-dot chrome
- * doubling up on the nav bar underneath it, no colored icon blobs or
- * gradient bands. The type pair is the only thing meant to stand out.
- */
-// The site is no longer height-boxed with its own internal scrollbar — it
-// fills the preview pane and scrolls with it, which means the *actual*
-// scrolling ancestor for ScrollTrigger differs by breakpoint (the app root
-// on mobile, a specific inner div on desktop). Walk up and find whichever
-// one is actually overflowing right now instead of hardcoding either.
+/** Up to five of the weights a family ships, spread from its lightest to its heaviest. */
+const ladder = (family) => {
+  const all = FONT_METADATA.find((m) => m.family === family)?.weights ?? [400];
+  if (all.length <= 5) return all;
+  return [...new Set([0, 1, 2, 3, 4].map((i) => all[Math.round((i / 4) * (all.length - 1))]))];
+};
+
+// The view fills the preview pane and scrolls with it, so the element that
+// actually scrolls differs by breakpoint (the app root on phones, an inner
+// div on desktop). ScrollTrigger needs whichever it is right now.
 const findScrollParent = (el) => {
   let node = el?.parentElement;
   while (node) {
@@ -32,242 +30,176 @@ const findScrollParent = (el) => {
   return window;
 };
 
-export default function HeroPreview({ pStyle, sStyle, text, revealKey }) {
+function Tile({ className, children }) {
+  return <div data-scroll-in className={cn('relative rounded-[20px] lg:rounded-[22px] p-5 lg:p-7 overflow-hidden', className)}>{children}</div>;
+}
+
+/**
+ * The pair as a landing page — one that's selling the pair itself. A colour
+ * field with the headline at full size over its own first letter, then a
+ * page of tiles that each show something the fonts can do.
+ */
+export default function HeroPreview({ pStyle, sStyle, pControls, sControls, bodyLineHeight, primaryFont, secondaryFont, text, lead, revealKey }) {
   const scope = useRef(null);
-  const headline = text || SAMPLE.heroTitle;
+  const letterRef = useRef(null);
+  const { display, copy, label, plate, headline } = pageType({ pStyle, sStyle, pControls, sControls, bodyLineHeight });
+  const initial = [...text.trim()][0] ?? 'A';
+  const weights = ladder(primaryFont);
 
   useGSAP(
     () => {
+      if (prefersReducedMotion()) return undefined;
       const q = gsap.utils.selector(scope);
 
-      if (prefersReducedMotion()) {
-        gsap.set(q('[data-hero]'), { opacity: 1, y: 0, rotateX: 0 });
-        return;
-      }
+      gsap.timeline({ defaults: { ease: EASE.out } })
+        .from(q('[data-nav]'), { opacity: 0, y: -8, duration: DUR.base, stagger: 0.05 }, 0.1)
+        .from(letterRef.current, { yPercent: 18, opacity: 0, duration: 1.1, ease: EASE.type }, 0)
+        .from(q('[data-late]'), { opacity: 0, y: 16, duration: DUR.slow, stagger: 0.08 }, 0.45);
 
-      const tl = gsap.timeline({ defaults: { ease: EASE.out } });
-      tl.from(q('[data-frame]'), { rotateX: 14, y: 40, opacity: 0, duration: 0.8 })
-        .from(q('[data-nav-item]'), { opacity: 0, y: -8, duration: DUR.base, stagger: 0.06 }, 0.3)
-        .from(q('[data-hero-eyebrow]'), { opacity: 0, y: 10, duration: DUR.base }, 0.4)
-        .from(q('[data-hero-sub]'), { opacity: 0, y: 16, duration: DUR.slow }, 0.7)
-        .from(q('[data-hero-cta]'), { opacity: 0, y: 16, duration: DUR.slow, stagger: 0.08 }, 0.85);
-
-      const split = SplitText.create(q('[data-hero-title]'), {
+      const split = SplitText.create(q('[data-title]'), {
         type: 'lines',
         mask: 'lines',
         autoSplit: true,
-        onSplit: (self) =>
-          gsap.from(self.lines, {
-            yPercent: 110, opacity: 0, duration: DUR.type, ease: EASE.type, stagger: 0.1, delay: 0.45,
-          }),
+        onSplit: (self) => {
+          // Room inside each mask for tails and accents, taken back outside.
+          self.masks.forEach((mask, i) => {
+            self.lines[i].style.padding = '0.18em 0.06em 0.28em';
+            mask.style.margin = '-0.18em -0.06em -0.28em';
+          });
+          return gsap.from(self.lines, { yPercent: 110, opacity: 0, duration: DUR.type, ease: EASE.type, stagger: 0.09, delay: 0.15 });
+        },
       });
 
-      const activeScroller = findScrollParent(scope.current);
+      const scroller = findScrollParent(scope.current);
       q('[data-scroll-in]').forEach((el) => {
         gsap.from(el, {
-          opacity: 0,
-          y: 24,
-          duration: DUR.slow,
-          ease: EASE.out,
-          scrollTrigger: { trigger: el, scroller: activeScroller, start: 'top bottom-=40', once: true },
+          opacity: 0, y: 28, duration: DUR.slow, ease: EASE.out,
+          scrollTrigger: { trigger: el, scroller, start: 'top bottom-=40', once: true },
         });
       });
 
       const settle = setTimeout(() => ScrollTrigger.refresh(), 400);
       document.fonts.ready.then(() => ScrollTrigger.refresh());
-
-      return () => {
-        clearTimeout(settle);
-        split.revert();
-      };
+      return () => { clearTimeout(settle); split.revert(); };
     },
     { scope, dependencies: [revealKey], revertOnUpdate: true }
   );
 
+  // The big letter leans away from the pointer, just enough to feel deep.
+  const onPointerMove = (e) => {
+    if (e.pointerType !== 'mouse' || prefersReducedMotion()) return;
+    const r = e.currentTarget.getBoundingClientRect();
+    gsap.to(letterRef.current, {
+      x: ((e.clientX - r.left) / r.width - 0.5) * -46, y: ((e.clientY - r.top) / r.height - 0.5) * -30,
+      duration: 1.2, ease: 'power3.out', overwrite: 'auto',
+    });
+  };
+
   return (
-    <div ref={scope} className="w-full flex-1 flex flex-col [perspective:2000px]">
-      <div
-        data-frame
-        data-hero
-        className="w-full flex-1 bg-background flex flex-col"
+    <div ref={scope} className="w-full max-w-[1240px] mx-auto my-2 lg:mb-24 flex flex-col gap-2 lg:gap-3">
+      {/* Opening */}
+      <section
+        onPointerMove={onPointerMove}
+        className="relative isolate flex flex-col min-h-[560px] lg:min-h-[max(560px,calc(100vh-200px))] rounded-[24px] lg:rounded-[28px] bg-[#ff5316] text-[#140700] overflow-hidden"
       >
-        <div className="relative w-full flex-1 min-h-[500px] bg-background flex flex-col">
-          {/* Nav — doubles as the frame's top bar, so there's one piece of
-              chrome instead of a browser bar stacked on top of a site nav. */}
-          <nav className="flex items-center justify-between w-full py-4 px-6 md:px-10 bg-background/90 backdrop-blur-md border-b border-border sticky top-0 z-30">
-            <div data-nav-item data-hero className="text-[16px] font-bold text-foreground" style={faceOf(pStyle)}>
-              JustMy<span className="text-primary">Type</span>
-            </div>
-            <div className="hidden md:flex gap-8">
-              {NAV_LINKS.map((item) => (
-                <span key={item} data-nav-item data-hero className="text-[14px] text-muted-foreground" style={faceOf(sStyle)}>
-                  {item}
-                </span>
-              ))}
-            </div>
-            <button
-              data-nav-item
-              data-hero
-              className="h-9 px-4 rounded-full bg-primary text-primary-foreground text-[13px] font-semibold"
-              style={faceOf(sStyle)}
-            >
-              Get Started
-            </button>
-          </nav>
+        <span
+          ref={letterRef}
+          aria-hidden="true"
+          className="absolute -z-10 right-[-3%] bottom-[-0.12em] leading-[0.8] text-[min(118vw,560px)] lg:text-[clamp(620px,62vw,900px)] text-[#e8420a] select-none pointer-events-none"
+          style={plate}
+        >
+          {initial}
+        </span>
 
-          {/* Hero */}
-          <section className="shrink-0 flex flex-col items-center text-center px-6 pt-24 pb-24 max-w-[720px] mx-auto">
-            <span
-              data-hero-eyebrow
-              data-hero
-              className="text-[12px] font-semibold tracking-[0.15em] uppercase text-primary mb-5"
-              style={faceOf(sStyle)}
-            >
-              Introducing v2.0
+        <nav className="flex items-center justify-between gap-4 px-5 lg:px-9 pt-5 lg:pt-7 text-[13px] lg:text-[14px]" style={label}>
+          <span data-nav className="text-[16px] lg:text-[18px]" style={plate}>JustMyType</span>
+          <span className="hidden md:flex gap-7">
+            {NAV_LINKS.map((item) => <span data-nav key={item}>{item}</span>)}
+          </span>
+          <span data-nav className="h-9 px-4 rounded-full bg-[#140700] text-[#ffe9df] flex items-center">Get the pair</span>
+        </nav>
+
+        <div className="mt-auto px-5 lg:px-9 pt-24 pb-6 lg:pb-9">
+          <h1 key={text} data-title className="max-w-[11em] [text-wrap:balance] [overflow-wrap:anywhere]" style={display(headline(text, HEADLINE), 0.98)}>
+            {text}
+          </h1>
+          <div className="mt-7 lg:mt-10 flex flex-col lg:flex-row lg:items-end lg:justify-between gap-6">
+            <p data-late className="max-w-[31em] [text-wrap:pretty]" style={copy(18, 1.45)}>{lead}</p>
+            <div className="shrink-0 flex items-center gap-2 text-[14px] lg:text-[15px]" style={label}>
+              <span data-late className="h-12 pl-6 pr-5 rounded-full bg-[#140700] text-[#ffe9df] flex items-center gap-2.5">Try it free <ArrowRight size={16} /></span>
+              <span data-late className="h-12 px-5 rounded-full ring-1 ring-inset ring-[#140700]/35 flex items-center">See every style</span>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      {/* Ticker: the two faces, turn about */}
+      <div data-scroll-in aria-hidden="true" className="rounded-[20px] lg:rounded-[22px] border border-border bg-card text-foreground overflow-hidden whitespace-nowrap py-4 lg:py-6">
+        <div className="inline-flex motion-safe:animate-[jmt-ticker_38s_linear_infinite]">
+          {[0, 1].map((copyNo) => (
+            <span key={copyNo} className="inline-flex items-baseline shrink-0">
+              {TICKER.map((word, i) => (
+                <span key={word} className={cn('px-5 lg:px-7 text-[30px] lg:text-[46px] leading-[1.25]', i % 2 && 'text-foreground/45')} style={i % 2 ? { ...label, fontWeight: sStyle.fontWeight } : plate}>{word}</span>
+              ))}
             </span>
-
-            <h1
-              key={headline}
-              data-hero-title
-              className="text-[clamp(36px,5.5vw,60px)] font-bold tracking-tight text-foreground leading-[1.08] mb-6 [text-wrap:balance]"
-              style={pStyle}
-            >
-              {headline}
-            </h1>
-
-            <p
-              data-hero-sub
-              data-hero
-              className="text-[clamp(15px,1.8vw,18px)] text-muted-foreground leading-relaxed max-w-[520px] mb-10"
-              style={sStyle}
-            >
-              {SAMPLE.heroSub}
-            </p>
-
-            <div className="flex items-center gap-3">
-              <button
-                data-hero-cta
-                data-hero
-                className="h-11 px-6 rounded-full bg-primary text-primary-foreground text-[14px] font-semibold"
-                style={faceOf(sStyle)}
-              >
-                Start For Free
-              </button>
-              <button
-                data-hero-cta
-                data-hero
-                className="h-11 px-6 rounded-full border border-border text-foreground text-[14px] font-semibold"
-                style={faceOf(sStyle)}
-              >
-                Learn More
-              </button>
-            </div>
-          </section>
-
-          {/* Features */}
-          <section className="w-full border-t border-border px-6 md:px-10 py-20">
-            <div data-scroll-in className="max-w-[600px] mx-auto text-center mb-16">
-              <h2 className="text-[clamp(26px,3.5vw,34px)] font-bold text-foreground mb-4 tracking-tight" style={pStyle}>
-                Built for modern teams
-              </h2>
-              <p className="text-[15px] text-muted-foreground leading-relaxed" style={sStyle}>
-                Everything you need to manage your type system and ship faster.
-              </p>
-            </div>
-
-            <div className="grid grid-cols-1 md:grid-cols-3 gap-10 max-w-[820px] mx-auto">
-              {FEATURES.map(({ icon: Icon, title, body }) => (
-                <div key={title} data-scroll-in className="flex flex-col items-start">
-                  <Icon size={20} className="text-primary mb-4" strokeWidth={1.75} />
-                  <h3 className="text-[16px] font-bold text-foreground mb-2" style={pStyle}>
-                    {title}
-                  </h3>
-                  <p className="text-muted-foreground text-[14px] leading-relaxed" style={sStyle}>
-                    {body}
-                  </p>
-                </div>
-              ))}
-            </div>
-          </section>
-
-          {/* Testimonial */}
-          <section className="w-full border-t border-border bg-muted/20 px-6 md:px-10 py-24">
-            <blockquote
-              data-scroll-in
-              className="max-w-[680px] mx-auto text-center text-[22px] md:text-[26px] italic leading-snug text-foreground"
-              style={sStyle}
-            >
-              &ldquo;{SAMPLE.quote}&rdquo;
-            </blockquote>
-            <div data-scroll-in className="mt-7 flex items-center justify-center gap-3">
-              <div className="w-9 h-9 rounded-full bg-gradient-to-br from-primary to-primary/60 flex items-center justify-center text-primary-foreground font-semibold text-[12px] shrink-0">
-                JD
-              </div>
-              <div className="text-left leading-tight" style={faceOf(sStyle)}>
-                <div className="text-[13px] font-semibold text-foreground">Jamie Doyle</div>
-                <div className="text-[12px] text-muted-foreground">Design Lead, Studio</div>
-              </div>
-            </div>
-          </section>
-
-          {/* CTA */}
-          <section className="w-full border-t border-border px-6 md:px-10 py-24 text-center">
-            <h2
-              data-scroll-in
-              className="text-[clamp(28px,4vw,40px)] font-bold text-foreground mb-5 tracking-tight leading-[1.1]"
-              style={pStyle}
-            >
-              Ready to get started?
-            </h2>
-            <p
-              data-scroll-in
-              className="text-[15px] text-muted-foreground mb-8 max-w-[480px] mx-auto leading-relaxed"
-              style={sStyle}
-            >
-              Join thousands of designers already building with better type.
-            </p>
-            <button
-              data-scroll-in
-              className="h-12 px-8 rounded-full bg-primary text-primary-foreground text-[15px] font-semibold"
-              style={faceOf(sStyle)}
-            >
-              Start 14-day free trial
-            </button>
-          </section>
-
-          {/* Footer */}
-          <footer className="w-full border-t border-border px-6 md:px-10 py-14">
-            <div data-scroll-in className="grid grid-cols-2 md:grid-cols-4 gap-8 mb-10 max-w-[900px] mx-auto">
-              <div className="col-span-2 flex flex-col">
-                <span className="text-[15px] font-bold text-foreground mb-3" style={pStyle}>
-                  JustMy<span className="text-primary">Type</span>
-                </span>
-                <p className="text-muted-foreground text-[13px] leading-relaxed max-w-[280px]" style={sStyle}>
-                  Find the perfect pair for your next project.
-                </p>
-              </div>
-
-              {[
-                { title: 'Product', links: ['Features', 'Pricing', 'Changelog'] },
-                { title: 'Company', links: ['About', 'Blog', 'Contact'] },
-              ].map((col) => (
-                <div key={col.title} className="flex flex-col gap-3" style={faceOf(sStyle)}>
-                  <h4 className="text-[12px] font-bold text-foreground tracking-wider uppercase">{col.title}</h4>
-                  {col.links.map((link) => (
-                    <span key={link} className="text-[13px] text-muted-foreground">{link}</span>
-                  ))}
-                </div>
-              ))}
-            </div>
-            <div
-              className="max-w-[900px] mx-auto pt-6 border-t border-border/60 text-muted-foreground text-[12px] text-center"
-              style={sStyle}
-            >
-              © 2026 JustMyType. All rights reserved.
-            </div>
-          </footer>
+          ))}
         </div>
       </div>
+
+      {/* What the fonts can do */}
+      <div className="grid gap-2 lg:gap-3 lg:grid-cols-12 text-foreground">
+        <Tile className="lg:col-span-7 bg-card border border-border">
+          <div className="text-[13px] text-muted-foreground" style={label}>{weights.length > 1 ? `${primaryFont}, light to loud` : `${primaryFont}, one weight and sure of it`}</div>
+          <div className="mt-6 lg:mt-9">
+            {(weights.length > 1 ? weights : [weights[0]]).map((w) => (
+              <div key={w} className={cn('flex items-baseline justify-between gap-4 border-t border-border first:border-0', weights.length > 1 ? 'py-2 lg:py-2.5' : 'py-4')}>
+                <span className={cn('min-w-0 truncate pb-[0.12em] leading-[1.15]', weights.length > 1 ? 'text-[34px] lg:text-[50px]' : 'text-[60px] lg:text-[112px]')} style={{ ...plate, fontWeight: w }}>Marmalade</span>
+                <span className="shrink-0 text-[12px] text-muted-foreground tabular-nums" style={label}>{WEIGHT_NAMES[w] ?? ''} {w}</span>
+              </div>
+            ))}
+          </div>
+        </Tile>
+
+        <Tile className="lg:col-span-5 min-h-[280px] bg-foreground text-background flex flex-col justify-between gap-8">
+          <div className="flex justify-between gap-4 text-[13px] opacity-60" style={label}><span>Both styles</span><span>Yearly</span></div>
+          <div>
+            <div className="text-[92px] lg:text-[clamp(110px,11.5vw,168px)] leading-[0.9] tracking-[-0.03em]" style={plate}>$48</div>
+            <p className="mt-5 max-w-[24em] opacity-75" style={{ ...copy(16, 1.5), color: undefined }}>Desktop, web and app. One licence for a team of five, with every glyph and every update.</p>
+          </div>
+        </Tile>
+
+        <Tile className="lg:col-span-4 min-h-[260px] bg-[#ffd3c2] text-[#3a1204]">
+          <div className="text-[13px] opacity-70" style={label}>{secondaryFont}</div>
+          <div aria-hidden="true" className="absolute right-5 bottom-[-0.02em] text-[230px] lg:text-[290px] leading-[0.82]" style={{ ...label, fontWeight: sStyle.fontWeight }}>&amp;</div>
+        </Tile>
+
+        <Tile className="lg:col-span-8 bg-card border border-border">
+          <div className="text-[13px] text-muted-foreground" style={label}>At reading sizes</div>
+          <div className="mt-6 lg:mt-8 grid gap-6 lg:grid-cols-2 lg:gap-9">
+            <div>
+              <h2 className="[text-wrap:balance]" style={display(30, 1.12)}>A headline that earns the paragraph under it</h2>
+              <p className="mt-3 text-foreground/80" style={copy(16, 1.55)}>Set together, one voice speaks up and the other explains. Neither has to shout.</p>
+            </div>
+            <div className="flex flex-col gap-3 text-foreground/80">
+              {[20, 16, 13].map((size) => (
+                <p key={size} className="grid grid-cols-[28px_1fr] items-baseline gap-2"><span className="text-[11px] text-muted-foreground tabular-nums" style={label}>{size}</span><span style={copy(size, 1.4)}>Five wizards vex my quick jab at 6:45.</span></p>
+              ))}
+            </div>
+          </div>
+        </Tile>
+      </div>
+
+      {/* Sign-off */}
+      <section data-scroll-in className="rounded-[24px] lg:rounded-[28px] border border-border bg-card text-foreground px-5 lg:px-9 pt-10 lg:pt-14 pb-6 lg:pb-8">
+        <div className="flex flex-col lg:flex-row lg:items-end lg:justify-between gap-7">
+          <h2 className="max-w-[12em] [text-wrap:balance] max-lg:!text-[38px]" style={display(64, 1.02)}>Put it on something real</h2>
+          <span className="self-start lg:self-auto shrink-0 h-12 pl-6 pr-5 rounded-full bg-foreground text-background text-[14px] lg:text-[15px] flex items-center gap-2.5" style={label}>Try it free <ArrowRight size={16} /></span>
+        </div>
+        <footer className="mt-12 lg:mt-20 pt-5 border-t border-border flex flex-wrap justify-between gap-x-8 gap-y-2 text-[12.5px] text-muted-foreground" style={label}>
+          <span>{primaryFont} with {secondaryFont}</span>
+          <span className="flex gap-6">{NAV_LINKS.map((l) => <span key={l}>{l}</span>)}</span>
+        </footer>
+      </section>
     </div>
   );
 }

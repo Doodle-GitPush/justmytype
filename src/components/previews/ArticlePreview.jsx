@@ -1,13 +1,11 @@
 import { SAMPLE } from '../../data/content';
 import { useTypeReveal, useSoftReveal } from '../../hooks/useTypeReveal';
-import { CONTROL_DEFAULTS, faceOf } from '../../lib/typeStyles';
+import { pageType } from '../../lib/pageType';
+import { faceOf } from '../../lib/typeStyles';
 import { cn } from '@/lib/utils';
 
-/** The headline fills its space, so it's sized by how much there is of it. */
-const headlineSize = (length, scale) => {
-  const [lo, vw, hi] = length > 90 ? [28, 4, 48] : length > 50 ? [32, 5.2, 64] : length > 24 ? [38, 6.4, 84] : [46, 9, 120];
-  return `clamp(${lo * scale}px, ${vw * scale}vw, ${hi * scale}px)`;
-};
+// The headline fills its space, so it's sized by how much there is of it.
+const HEADLINE = [[90, 28, 4, 48], [50, 32, 5.2, 64], [24, 38, 6.4, 84], [0, 46, 9, 120]];
 
 const PRINCIPLES = [
   ['Contrast is key', 'Pair a serif with a sans, or a loud face with a quiet one, so each has a job.'],
@@ -18,9 +16,6 @@ const PRINCIPLES = [
 /**
  * The pair as a magazine feature: a headline at full voice, a plate made of
  * the type itself, and long columns to see how the text face reads.
- *
- * Sizes are the layout's own, moved by the Size and Line height settings in
- * proportion, so turning them up still turns the page up.
  */
 export default function ArticlePreview({ pStyle, sStyle, pControls, sControls, bodyLineHeight, primaryFont, secondaryFont, text, lead, revealKey }) {
   // Deliberately not keyed on `text`: re-splitting on every keystroke would
@@ -29,18 +24,7 @@ export default function ArticlePreview({ pStyle, sStyle, pControls, sControls, b
   const headingRef = useTypeReveal({ type: 'lines', animate: 'lines', stagger: 0.09, deps: [revealKey] });
   const pageRef = useSoftReveal({ deps: [revealKey], delay: 0.2 });
 
-  const big = pControls.size / CONTROL_DEFAULTS.heading.size;
-  const small = sControls.size / CONTROL_DEFAULTS.subtext.size;
-  const tight = pControls.lh / CONTROL_DEFAULTS.heading.lh;
-  const loose = bodyLineHeight / CONTROL_DEFAULTS.subtext.lh;
-
-  const display = (size, lineHeight = 1.04) => ({
-    ...pStyle, fontSize: typeof size === 'number' ? `${size * big}px` : size, lineHeight: lineHeight * tight, letterSpacing: `${pControls.ls - 0.02}em`,
-  });
-  const copy = (size, lineHeight = 1.62) => ({ ...sStyle, fontSize: `${size * small}px`, lineHeight: lineHeight * loose });
-  // Labels and the plate keep the face but not the colour, size or outline.
-  const label = { ...faceOf(sStyle), letterSpacing: sStyle.letterSpacing };
-  const plate = { ...faceOf(pStyle), fontWeight: pStyle.fontWeight };
+  const { display, copy, label, plate, headline } = pageType({ pStyle, sStyle, pControls, sControls, bodyLineHeight });
 
   return (
     <article
@@ -56,7 +40,7 @@ export default function ArticlePreview({ pStyle, sStyle, pControls, sControls, b
 
       {/* Opening: headline over standfirst and byline */}
       <header className="px-5 lg:px-10 pt-9 lg:pt-16 pb-8 lg:pb-12">
-        <h1 key={text} ref={headingRef} className="max-w-[15em] [text-wrap:balance] [overflow-wrap:anywhere]" style={display(headlineSize(text.length, big), 1.02)}>
+        <h1 key={text} ref={headingRef} className="max-w-[15em] [text-wrap:balance] [overflow-wrap:anywhere]" style={display(headline(text, HEADLINE), 1.02)}>
           {text}
         </h1>
         <div className="mt-7 lg:mt-12 grid gap-6 lg:grid-cols-12 lg:gap-10 items-end">
