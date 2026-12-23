@@ -29,6 +29,35 @@ const sizeFor = (len, size) => {
 const EDITABLE = 'rounded-md transition-[background-color,box-shadow] duration-150 hover:bg-foreground/[0.04] hover:shadow-[0_0_0_8px_hsl(var(--foreground)/0.04)]';
 const EDITING = 'bg-foreground/[0.04] shadow-[0_0_0_8px_hsl(var(--foreground)/0.04)]';
 
+/**
+ * Typing straight into a line. Its DOM text is the truth while it has
+ * focus; cleared and left, it goes back to the sample.
+ */
+const editInPlace = (onChange, sample) => ({
+  onInput: (e) => onChange?.(e.currentTarget.textContent),
+  onBlur: (e) => {
+    if (e.currentTarget.textContent.trim()) return;
+    e.currentTarget.textContent = sample;
+    onChange?.(sample);
+  },
+  // Words only — not the fonts and colours of wherever they came from.
+  onPaste: (e) => {
+    e.preventDefault();
+    document.execCommand('insertText', false, e.clipboardData.getData('text/plain').replace(/\s+/g, ' ').trim());
+  },
+  onKeyDown: (e) => {
+    if (e.key === 'Escape') { e.currentTarget.blur(); return; }
+    // Enter finishes, like everywhere else; Shift+Enter is a new line — a
+    // plain break, not a nested <div>, so textContent (and sizeFor's
+    // length check) reads as one plain string.
+    if (e.key === 'Enter') {
+      e.preventDefault();
+      if (e.shiftKey) document.execCommand('insertLineBreak');
+      else e.currentTarget.blur();
+    }
+  },
+});
+
 const ALIGN_KEY = 'jmt:focus-align';
 const ALIGNS = [
   { id: 'left', label: 'Align left', Icon: AlignLeft },
@@ -78,7 +107,7 @@ function PairLabel({ role, font, locked, onToggle, side }) {
   );
 }
 
-export default function FocusPreview({ primaryFont, secondaryFont, pControls, sControls, text, revealKey, bodyLineHeight, onTextChange, primaryLocked, setPrimaryLocked, secondaryLocked, setSecondaryLocked, editTarget, onEditTarget }) {
+export default function FocusPreview({ primaryFont, secondaryFont, pControls, sControls, text, revealKey, bodyLineHeight, onTextChange, primaryLocked, setPrimaryLocked, secondaryLocked, setSecondaryLocked, editTarget, onEditTarget, lead, onLeadChange }) {
   const wordRef = useRef(null);
   const subRef = useRef(null);
   const [align, setAlignState] = useState(readAlign);
@@ -107,12 +136,15 @@ export default function FocusPreview({ primaryFont, secondaryFont, pControls, sC
           text, primaryFont, secondaryFont,
           pWeight: pControls.weight, sWeight: sControls.weight,
         });
-        // The headline owns its own DOM text while it's being typed into
+        // Each line owns its own DOM text while it's being typed into
         // directly — writing it back from state mid-edit would reset the
         // cursor to the start on every keystroke. Only push external
         // changes (dock edits, Generate Pair, initial mount) into it.
         if (wordRef.current && document.activeElement !== wordRef.current) {
           wordRef.current.textContent = text;
+        }
+        if (subRef.current && document.activeElement !== subRef.current) {
+          subRef.current.textContent = lead;
         }
       };
 
@@ -166,7 +198,7 @@ export default function FocusPreview({ primaryFont, secondaryFont, pControls, sC
         },
       });
     },
-    { dependencies: [text, primaryFont, secondaryFont, pControls.weight, sControls.weight, revealKey] }
+    { dependencies: [text, lead, primaryFont, secondaryFont, pControls.weight, sControls.weight, revealKey] }
   );
 
   return (
@@ -199,19 +231,7 @@ export default function FocusPreview({ primaryFont, secondaryFont, pControls, sC
           data-ambient-edit
           data-type-target
           onClick={() => onEditTarget?.('heading')}
-          onInput={(e) => onTextChange?.(e.currentTarget.textContent)}
-          onBlur={(e) => { if (!e.currentTarget.textContent.trim()) onTextChange?.(''); }}
-          onKeyDown={(e) => {
-            if (e.key === 'Escape') { e.currentTarget.blur(); return; }
-            // Enter finishes, like everywhere else; Shift+Enter is a new
-            // line — a plain break, not a nested <div>, so textContent (and
-            // sizeFor's length check) reads as one plain string.
-            if (e.key === 'Enter') {
-              e.preventDefault();
-              if (e.shiftKey) document.execCommand('insertLineBreak');
-              else e.currentTarget.blur();
-            }
-          }}
+          {...editInPlace(onTextChange, SAMPLE.title)}
           className={cn('w-full tracking-tight text-foreground [text-wrap:balance] hyphens-none outline-none cursor-text caret-foreground', EDITABLE, editTarget === 'heading' && EDITING)}
           style={{
             fontFamily: stack(shown.primaryFont),
@@ -228,8 +248,14 @@ export default function FocusPreview({ primaryFont, secondaryFont, pControls, sC
           ref={subRef}
           data-type-target
           onClick={() => onEditTarget?.('subtext')}
-          title="Click to style"
-          className={cn('w-full mt-6 sm:mt-7 text-foreground [text-wrap:balance] cursor-pointer', EDITABLE, editTarget === 'subtext' && EDITING)}
+          contentEditable
+          suppressContentEditableWarning
+          spellCheck={false}
+          role="textbox"
+          aria-label="Preview subtext"
+          title="Click to edit"
+          {...editInPlace(onLeadChange, SAMPLE.lead)}
+          className={cn('w-full mt-6 sm:mt-7 text-foreground [text-wrap:balance] outline-none cursor-text caret-foreground', EDITABLE, editTarget === 'subtext' && EDITING)}
           style={{
             fontFamily: stack(shown.secondaryFont),
             fontWeight: shown.sWeight,
@@ -239,9 +265,7 @@ export default function FocusPreview({ primaryFont, secondaryFont, pControls, sC
             ...fxStyle(shown.secondaryFont, sControls),
             ...textStyle(sControls),
           }}
-        >
-          {SAMPLE.lead}
-        </div>
+        />
 
         <div role="radiogroup" aria-label="Text alignment" className="self-center mt-8 sm:mt-10 flex items-center gap-1 p-1 rounded-full bg-card border border-border">
           {ALIGNS.map(({ id, label, Icon }) => (

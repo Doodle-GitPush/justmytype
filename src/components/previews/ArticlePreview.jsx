@@ -3,7 +3,7 @@ import { SAMPLE } from '../../data/content';
 import { useTypeReveal, useSoftReveal } from '../../hooks/useTypeReveal';
 import { faceOf } from '../../lib/typeStyles';
 
-export default function ArticlePreview({ pStyle, sStyle, text, revealKey }) {
+export default function ArticlePreview({ pStyle, sStyle, text, lead, revealKey }) {
   // Deliberately not keyed on `text`: re-splitting on every keystroke would
   // replay the reveal while the user is still typing. The heading's `key`
   // keeps the DOM correct; the animation only replays on a new pairing.
@@ -34,7 +34,7 @@ export default function ArticlePreview({ pStyle, sStyle, text, revealKey }) {
       </h1>
 
       <p data-reveal className="text-lg lg:text-xl text-muted-foreground/90 leading-snug mb-6" style={sStyle}>
-        {SAMPLE.lead}
+        {lead}
       </p>
 
       {/* Byline — the one chrome element every Medium piece carries, which

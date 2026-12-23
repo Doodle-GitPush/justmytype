@@ -132,6 +132,7 @@ function Section({ icon: Icon, title, aside, children }) {
  */
 export default function TypeDock({
     sampleText, setSampleText,
+    leadText, setLeadText,
     primaryFont, setPrimaryFont,
     secondaryFont, setSecondaryFont,
     pControls, setPControls,
@@ -403,8 +404,8 @@ export default function TypeDock({
                         <Section
                             icon={Type}
                             title="Your text"
-                            aside={sampleText && sampleText !== SAMPLE.title && (
-                                <button onClick={() => setSampleText(SAMPLE.title)} className="flex items-center gap-1 text-[11px] text-muted-foreground hover:text-foreground">
+                            aside={((sampleText && sampleText !== SAMPLE.title) || (leadText && leadText !== SAMPLE.lead)) && (
+                                <button onClick={() => { setSampleText(SAMPLE.title); setLeadText(SAMPLE.lead); }} className="flex items-center gap-1 text-[11px] text-muted-foreground hover:text-foreground">
                                     <RotateCcw size={11} /> Reset
                                 </button>
                             )}
@@ -430,7 +431,7 @@ export default function TypeDock({
                                 Edit the text now
                             </button>
                             <p className="text-[12px] leading-relaxed text-muted-foreground px-1">
-                                Just start typing — anywhere, in any view — and the specimen becomes your words. Paste to drop in a whole line, click the headline to edit it in place, and press Enter when you’re done (Shift+Enter for a new line).
+                                Just start typing — anywhere, in any view — and the specimen becomes your words. Paste to drop in a whole line, click the headline or subtext to edit it in place, and press Enter when you’re done (Shift+Enter for a new line).
                             </p>
                         </Section>
 

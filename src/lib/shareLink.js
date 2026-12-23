@@ -40,7 +40,7 @@ const withExtras = (controls, axes, features, style) => {
 };
 
 /** Builds a URL that reproduces the given pairing + controls for whoever opens it. */
-export function buildShareUrl({ primaryFont, primaryControls, secondaryFont, secondaryControls, bodyLineHeight, sampleText, activeTab }) {
+export function buildShareUrl({ primaryFont, primaryControls, secondaryFont, secondaryControls, bodyLineHeight, sampleText, leadText, activeTab }) {
   const payload = {
     pf: primaryFont,
     pc: controlsToArray(primaryControls),
@@ -62,6 +62,7 @@ export function buildShareUrl({ primaryFont, primaryControls, secondaryFont, sec
   if (nonEmpty(pst)) payload.pst = pst;
   if (nonEmpty(sst)) payload.sst = sst;
   if (sampleText && sampleText !== SAMPLE.title) payload.t = sampleText;
+  if (leadText && leadText !== SAMPLE.lead) payload.l = leadText;
   if (activeTab && activeTab !== 'focus') payload.tab = activeTab;
 
   const url = new URL(window.location.href);
@@ -86,6 +87,7 @@ export function readShareState() {
     if (sc) state.secondaryControls = withExtras(sc, payload.sa, payload.sft, payload.sst);
     if (typeof payload.blh === 'number') state.bodyLineHeight = payload.blh;
     if (typeof payload.t === 'string') state.sampleText = payload.t;
+    if (typeof payload.l === 'string') state.leadText = payload.l;
     if (TABS.some((t) => t.id === payload.tab)) state.activeTab = payload.tab;
     return state;
   } catch {

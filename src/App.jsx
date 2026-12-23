@@ -161,6 +161,7 @@ export default function App() {
   const [secondaryControls, setSecondaryControls] = useState(() => shared?.secondaryControls ?? CONTROL_DEFAULTS.subtext);
 
   const [sampleText, setSampleText] = useState(() => shared?.sampleText ?? SAMPLE.title);
+  const [leadText, setLeadText] = useState(() => shared?.leadText ?? SAMPLE.lead);
   const [copied, setCopied] = useState(false);
   const [copyError, setCopyError] = useState(false);
   const [linkCopied, setLinkCopied] = useState(false);
@@ -449,7 +450,7 @@ ${rule('.body', secondaryFont, secondaryControls, bodyLineHeight)}`;
     const url = buildShareUrl({
       primaryFont, primaryControls,
       secondaryFont, secondaryControls,
-      bodyLineHeight, sampleText, activeTab,
+      bodyLineHeight, sampleText, leadText, activeTab,
     });
     try {
       await navigator.clipboard.writeText(url);
@@ -729,6 +730,7 @@ ${rule('.body', secondaryFont, secondaryControls, bodyLineHeight)}`;
 
         <TypeDock
           sampleText={sampleText} setSampleText={setSampleText}
+          leadText={leadText} setLeadText={setLeadText}
           primaryFont={primaryFont} setPrimaryFont={setPrimaryFont}
           secondaryFont={secondaryFont} setSecondaryFont={setSecondaryFont}
           pControls={primaryControls} setPControls={setPrimaryControls}
@@ -752,6 +754,7 @@ ${rule('.body', secondaryFont, secondaryControls, bodyLineHeight)}`;
           primaryFont={primaryFont} pControls={primaryControls}
           secondaryFont={secondaryFont} sControls={secondaryControls}
           sampleText={sampleText} setSampleText={setSampleText}
+          leadText={leadText} setLeadText={setLeadText}
           primaryLocked={primaryLocked} setPrimaryLocked={setPrimaryLocked}
           secondaryLocked={secondaryLocked} setSecondaryLocked={setSecondaryLocked}
           editTarget={editing} onEditTarget={(t) => { setEditTarget(t); setIsTuneOpen(false); }}

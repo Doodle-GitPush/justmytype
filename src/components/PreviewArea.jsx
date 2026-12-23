@@ -28,6 +28,7 @@ export default function PreviewArea({
   sControls,
   sampleText,
   setSampleText,
+  leadText, setLeadText,
   bodyLineHeight,
   revealKey,
   pageRevealKey,
@@ -104,6 +105,8 @@ export default function PreviewArea({
             revealKey={shownTab === 'focus' ? revealKey : pageRevealKey}
             bodyLineHeight={bodyLineHeight}
             onTextChange={setSampleText}
+            lead={leadText || SAMPLE.lead}
+            onLeadChange={setLeadText}
             primaryLocked={primaryLocked} setPrimaryLocked={setPrimaryLocked}
             secondaryLocked={secondaryLocked} setSecondaryLocked={setSecondaryLocked}
             editTarget={editTarget} onEditTarget={onEditTarget}
