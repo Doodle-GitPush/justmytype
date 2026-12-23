@@ -1,5 +1,5 @@
 import { useState, useMemo, useEffect, useRef } from 'react';
-import { X, Filter, XCircle, Upload, Wand2, Shuffle, Newspaper, Terminal, Smile, Gem, Radio, Eye } from 'lucide-react';
+import { X, Filter, XCircle, Upload, Wand2, Shuffle, Newspaper, Terminal, Smile, Gem, Radio, Eye, SlidersHorizontal } from 'lucide-react';
 import { TABS } from '../data/constants';
 import StudioLauncher from './StudioLauncher';
 import { MOODS } from '../lib/pairing';
@@ -99,8 +99,6 @@ export default function TypeDock({
     pairReason,
     activeTab, setActiveTab,
 }) {
-    const view = TABS.find(t => t.id === activeTab) ?? TABS[0];
-    const ViewIcon = view.icon;
     const dockRef = useRef(null);
     const spinRef = useRef(null);
     const fontFileRef = useRef(null);
@@ -321,6 +319,8 @@ export default function TypeDock({
                             </button>
                         </div>
 
+                        {/* On desktop the views have their own rail down the left edge. */}
+                        <div className="lg:hidden mb-5">
                         <Section icon={Eye} title="View">
                             <div role="radiogroup" aria-label="Preview mode" className="grid grid-cols-4 gap-1.5">
                                 {TABS.map((t, i) => {
@@ -345,6 +345,7 @@ export default function TypeDock({
                                 })}
                             </div>
                         </Section>
+                        </div>
 
                         <Section icon={Wand2} title="New Pair mood">
                             <div data-stroke="on" className="flex items-center gap-2 pr-4 bg-background rounded-2xl border">
@@ -442,14 +443,14 @@ export default function TypeDock({
                 <button
                     onClick={() => setIsTuneOpen(v => !v)}
                     aria-expanded={isTuneOpen}
-                    aria-label={`Typeface — view (${view.label}), mood and filters`}
+                    aria-label="Typeface — mood and filters"
                     className={cn(
                         "h-10 pl-1 pr-4 rounded-full flex items-center gap-2 border transition-all active:scale-95",
                         isTuneOpen ? "bg-foreground text-background border-foreground" : "bg-card text-foreground border-border hover:border-foreground/30"
                     )}
                 >
                     <span className={cn("w-8 h-8 rounded-full flex items-center justify-center", isTuneOpen ? "bg-background text-foreground" : "bg-foreground text-background")}>
-                        <ViewIcon size={14} />
+                        <SlidersHorizontal size={14} />
                     </span>
                     <span className="text-[13.5px] font-semibold">Typeface</span>
                 </button>

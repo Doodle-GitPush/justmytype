@@ -87,9 +87,10 @@ export default function PreviewArea({
   return (
     <main
       id="jmt-preview-area"
-      className={`flex-1 h-auto lg:h-full overflow-visible lg:overflow-hidden flex flex-col p-3 px-4 lg:px-6 pb-28 lg:pb-7 relative ${
-        // Page-like views start below the logo and toolbar; Focus hangs from the middle anyway.
-        shownTab === 'focus' ? '' : 'lg:pt-[68px]'
+      className={`flex-1 h-auto lg:h-full overflow-visible lg:overflow-hidden flex flex-col p-3 px-4 pb-28 lg:pb-7 relative ${
+        // Page-like views start below the logo and toolbar and stay clear of
+        // the view rail; Focus hangs from the middle anyway.
+        shownTab === 'focus' ? 'lg:px-6' : 'lg:pt-[68px] lg:px-[96px]'
       }`}
     >
       <div className="flex-1 flex flex-col overflow-visible lg:overflow-y-auto scrollbar-hide relative min-h-0 pt-2">

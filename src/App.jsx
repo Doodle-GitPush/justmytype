@@ -3,6 +3,7 @@ import { Moon, Sun, Check, Copy, Keyboard, Info, Link2, Trophy, Sparkles } from 
 import TypeDock from './components/TypeDock';
 import Logo from './components/Logo';
 import TypeEditor from './components/TypeEditor';
+import ViewRail from './components/ViewRail';
 import ProjectBrief from './components/ProjectBrief';
 import PreviewArea from './components/PreviewArea';
 import StudioTeaser from './components/studio/StudioTeaser';
@@ -731,6 +732,12 @@ ${rule('.body', secondaryFont, secondaryControls, bodyLineHeight)}`;
             Typing · <span className="text-foreground">Enter</span> to finish
           </div>
         )}
+
+        <ViewRail
+          value={activeTab}
+          onChange={(id) => { if (id !== activeTab) setEditTarget(null); setActiveTab(id); }}
+          tucked={!!editing}
+        />
 
         <TypeDock
           makeRoom={!!editing}
