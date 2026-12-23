@@ -1,19 +1,32 @@
 import { useEffect, useRef, useState } from 'react';
-import { Pause, Play, Download, Loader2, X, RotateCcw } from 'lucide-react';
+import { AlignCenter, AlignLeft, AlignRight, Pause, Play, Download, Loader2, X, RotateCcw } from 'lucide-react';
 import { gsap, useGSAP, SplitText, prefersReducedMotion } from '@/lib/gsap';
-import { KINETIC_EFFECTS, KINETIC_EFFECT_ORDER, defaultParams } from '../lib/kineticEffects';
-import { stack, fxStyle } from '../lib/typeStyles';
+import { KINETIC_EFFECTS, KINETIC_EFFECT_ORDER, KINETIC_GROUPS, defaultParams, playEffect } from '../lib/kineticEffects';
+import { stack, fxStyle, textStyle, setCase } from '../lib/typeStyles';
 import { recordVideo, recordGif, snapshotPng, download, videoFormat } from '../lib/motionExport';
 import { track } from '../lib/achievements';
+import DialSegmented from './dial/DialSegmented';
+import DialSelect from './dial/DialSelect';
 import DialSlider from './dial/DialSlider';
-import { StudioHeader, StudioPanel, Group, Chip, Swatches, Segmented, stageClass, PILL } from './studio/StudioUI';
+import FontSection from './FontSection';
+import { StudioHeader, StudioPanel, Group, Swatches, Segmented, stageClass, FIELD, PILL } from './studio/StudioUI';
 import useElementSize from '../hooks/useElementSize';
 import { PALETTES, ASPECTS, ratioOf, fitBox } from '../lib/studio';
 import { cn } from '@/lib/utils';
 
+const ALIGNS = [
+  { id: 'left', label: 'Align left', Icon: AlignLeft },
+  { id: 'center', label: 'Align centre', Icon: AlignCenter },
+  { id: 'right', label: 'Align right', Icon: AlignRight },
+];
+
+// Speed 1 and big: the stage's own starting point for whichever face.
+const startingLook = (font, controls) => ({ font, controls: { ...controls, size: 110, lh: 1.15, color: undefined } });
+
 /**
  * Animate — a full-screen kinetic-typography studio. Pick an effect, tune
- * its parameters and speed, choose the face, colours and canvas shape,
+ * its parameters and speed, set the type as you would in the editor, choose
+ * the colours and canvas shape,
  * then export the motion as video, GIF or a still.
  */
 export default function AnimateStudio({ primaryFont, pControls, secondaryFont, sControls, text: initialText, onExit }) {
@@ -21,7 +34,10 @@ export default function AnimateStudio({ primaryFont, pControls, secondaryFont, s
   const wordRef = useRef(null);
   const stageRef = useRef(null);
 
-  const [styleKey, setStyleKey] = useState('circle');
+  const [chosenKey, setStyleKey] = useState('wave');
+  // Pointing at an effect in the menu tries it on the stage.
+  const [tryKey, setTryKey] = useState(null);
+  const styleKey = tryKey ?? chosenKey;
   const [paramsBy, setParamsBy] = useState(() =>
     Object.fromEntries(KINETIC_EFFECT_ORDER.map((k) => [k, defaultParams(k)]))
   );
@@ -29,18 +45,27 @@ export default function AnimateStudio({ primaryFont, pControls, secondaryFont, s
   const [playing, setPlaying] = useState(true);
   const [text, setText] = useState(initialText);
   const [role, setRole] = useState('primary');
-  const [size, setSize] = useState(110);
+  // Each face has its own settings here, starting from the editor's, so
+  // playing with them doesn't disturb your pair.
+  const [looks, setLooks] = useState(() => ({
+    primary: startingLook(primaryFont, pControls),
+    secondary: startingLook(secondaryFont, sControls),
+  }));
+  const [align, setAlign] = useState('center');
   const [paletteId, setPaletteId] = useState('theme');
   const [aspect, setAspect] = useState('fit');
 
   const [format, setFormat] = useState(() => (videoFormat() ? 'video' : 'gif'));
-  const [seconds, setSeconds] = useState(5);
+  const [seconds, setSeconds] = useState('loop');
   const [job, setJob] = useState(null); // { progress, label } while exporting
   const [error, setError] = useState(null);
   const abortRef = useRef(null);
 
-  const font = role === 'primary' ? primaryFont : secondaryFont;
-  const controls = role === 'primary' ? pControls : sControls;
+  const { font, controls } = looks[role];
+  const setLook = (patch) => setLooks((all) => ({ ...all, [role]: { ...all[role], ...patch } }));
+  // Case goes into the letters themselves: they're split up, and CSS would
+  // take each one for a word of its own.
+  const words = setCase(text, controls.tt);
   const params = paramsBy[styleKey];
   const palette = PALETTES.find((p) => p.id === paletteId) ?? PALETTES[0];
   const reduced = prefersReducedMotion();
@@ -56,6 +81,7 @@ export default function AnimateStudio({ primaryFont, pControls, secondaryFont, s
   // Holds whatever the currently-live effect created — not state, since
   // nothing here should re-render off it, just be torn down by it.
   const activeRef = useRef({ tween: null, split: null });
+  const [cycle, setCycle] = useState(3); // seconds the effect takes to come round
 
   const teardown = () => {
     activeRef.current.tween?.kill();
@@ -64,7 +90,7 @@ export default function AnimateStudio({ primaryFont, pControls, secondaryFont, s
     // clearProps:'all' would also strip the element's own inline font
     // styles, and React wouldn't reapply them (its virtual DOM didn't
     // change), so the headline would silently fall back to the default font.
-    if (word) gsap.set(word, { clearProps: 'rotation,scale,x,y,width,height,transformOrigin' });
+    if (word) gsap.set(word, { clearProps: 'transform' });
     activeRef.current.split?.revert();
     activeRef.current = { tween: null, split: null };
   };
@@ -74,7 +100,7 @@ export default function AnimateStudio({ primaryFont, pControls, secondaryFont, s
     gsap.fromTo(stageRef.current, { opacity: 0, y: 8 }, { opacity: 1, y: 0, duration: 0.35, ease: 'power2.out' });
   }, []);
 
-  useEffect(() => { track('effect', { id: styleKey }); }, [styleKey]);
+  useEffect(() => { track('effect', { id: chosenKey }); }, [chosenKey]);
 
   useGSAP(
     () => {
@@ -85,17 +111,18 @@ export default function AnimateStudio({ primaryFont, pControls, secondaryFont, s
       const word = wordRef.current;
       if (!word || !word.textContent.trim() || reduced) return;
 
-      const effect = KINETIC_EFFECTS[styleKey] ?? KINETIC_EFFECTS.circle;
       // autoSplit re-splits once the webfont swaps in (so the letters are
       // measured in the real face) — each re-split rebuilds the effect.
       const split = SplitText.create(word, {
-        type: 'chars',
+        // Words too, so a line only ever breaks between them.
+        type: 'words,chars',
         autoSplit: true,
         onSplit: (self) => {
           activeRef.current.tween?.kill();
-          const tween = effect.build(self.chars, word, params, frameRef.current);
-          tween?.timeScale?.(speed);
-          if (!playing) tween?.pause?.();
+          const tween = playEffect(styleKey, self.chars, word, params, frameRef.current);
+          tween.timeScale(speed);
+          if (!playing) tween.pause();
+          setCycle(tween.cycle);
           activeRef.current.tween = tween;
         },
       });
@@ -103,7 +130,7 @@ export default function AnimateStudio({ primaryFont, pControls, secondaryFont, s
 
       return teardown;
     },
-    { dependencies: [styleKey, text, font, controls.weight, size, JSON.stringify(params)], revertOnUpdate: true }
+    { dependencies: [styleKey, words, font, align, JSON.stringify([{ ...controls, color: null, op: null }, params, frameSize])], revertOnUpdate: true }
   );
 
   useEffect(() => { activeRef.current.tween?.timeScale?.(speed); }, [speed]);
@@ -121,11 +148,16 @@ export default function AnimateStudio({ primaryFont, pControls, secondaryFont, s
   const runExport = async () => {
     setError(null);
     const frame = frameRef.current;
-    const getChars = () => activeRef.current.split?.chars ?? [];
+    const player = activeRef.current.tween;
+    if (!player) return;
+    const getChars = () => [...(activeRef.current.split?.chars ?? []), ...(activeRef.current.tween?.extras ?? [])];
+    // A loop is whole cycles, enough of them to be worth watching.
+    const once = cycle / speed;
+    const length = seconds === 'loop' ? once * Math.ceil((format === 'gif' ? 1 : 3) / once) : seconds;
     const slug = `${font}-${KINETIC_EFFECTS[styleKey].label}`.toLowerCase().replace(/[^a-z0-9]+/g, '-');
     const controller = new AbortController();
     abortRef.current = controller;
-    setPlaying(true);
+    if (format !== 'png') setPlaying(true);
 
     try {
       if (format === 'png') {
@@ -134,14 +166,14 @@ export default function AnimateStudio({ primaryFont, pControls, secondaryFont, s
       } else if (format === 'gif') {
         setJob({ progress: 0, label: 'Recording GIF' });
         const blob = await recordGif({
-          frame, getChars, seconds, signal: controller.signal,
+          frame, getChars, player, speed, seconds: length, signal: controller.signal,
           onProgress: (p) => setJob({ progress: p, label: 'Recording GIF' }),
         });
         download(blob, `${slug}.gif`);
       } else {
         setJob({ progress: 0, label: 'Recording video' });
         const { blob, ext } = await recordVideo({
-          frame, getChars, seconds, signal: controller.signal,
+          frame, getChars, player, seconds: length, signal: controller.signal,
           onProgress: (p) => setJob({ progress: p, label: 'Recording video' }),
         });
         download(blob, `${slug}.${ext}`);
@@ -152,9 +184,12 @@ export default function AnimateStudio({ primaryFont, pControls, secondaryFont, s
     } finally {
       setJob(null);
       abortRef.current = null;
+      if (format !== 'png') activeRef.current.tween?.resume();
     }
   };
 
+  const fx = fxStyle(font, controls);
+  const fxNote = fx.fontVariationSettings || fx.fontFeatureSettings;
   const frameStyle = { background: palette.bg, color: palette.fg, ...frameSize };
 
   const videoExt = videoFormat()?.ext?.toUpperCase();
@@ -184,19 +219,21 @@ export default function AnimateStudio({ primaryFont, pControls, secondaryFont, s
               </div>
             )}
             <div
-              key={`${text}|${font}`}
+              key={`${words}|${font}`}
               ref={wordRef}
-              className="relative max-w-[92%] text-center tracking-tight [text-wrap:balance]"
+              className="relative max-w-[92%] [text-wrap:balance]"
               style={{
                 fontFamily: stack(font),
                 fontWeight: controls.weight,
-                fontSize: `min(${size}px, ${size / 11}vw)`,
-                lineHeight: 1.15,
+                fontSize: `min(${controls.size}px, ${controls.size / 11}vw)`,
+                lineHeight: controls.lh,
+                textAlign: align,
                 letterSpacing: `${controls.ls}em`,
                 ...fxStyle(font, controls),
+                ...textStyle({ ...controls, tt: undefined, underline: false, strike: false, color: controls.color ?? palette.fg }),
               }}
             >
-              {text}
+              {words}
             </div>
           </div>
         </div>
@@ -204,9 +241,9 @@ export default function AnimateStudio({ primaryFont, pControls, secondaryFont, s
         <StudioPanel
           footer={
             <>
-              <div className="flex items-center gap-2">
+              <div className="flex flex-col gap-1.5">
                 <Segmented
-                  className="flex-1"
+                  name="Format"
                   value={format}
                   onChange={setFormat}
                   options={[
@@ -217,10 +254,10 @@ export default function AnimateStudio({ primaryFont, pControls, secondaryFont, s
                 />
                 {format !== 'png' && (
                   <Segmented
-                    className="w-[112px] shrink-0"
+                    name="Length"
                     value={seconds}
                     onChange={setSeconds}
-                    options={[3, 5, 8].map((n) => ({ id: n, label: `${n}s` }))}
+                    options={[{ id: 'loop', label: 'Loop' }, ...[3, 5, 8].map((n) => ({ id: n, label: `${n}s` }))]}
                   />
                 )}
               </div>
@@ -250,13 +287,8 @@ export default function AnimateStudio({ primaryFont, pControls, secondaryFont, s
           }
         >
           <Group title="Effect">
-            <div className="grid grid-cols-3 gap-1.5">
-              {KINETIC_EFFECT_ORDER.map((key) => (
-                <Chip key={key} active={styleKey === key} onClick={() => setStyleKey(key)} className="px-2">
-                  {KINETIC_EFFECTS[key].label}
-                </Chip>
-              ))}
-            </div>
+            <DialSelect label="Effect" groups={KINETIC_GROUPS} value={chosenKey} onChange={setStyleKey} onPreview={setTryKey} />
+            <p className="px-0.5 pt-0.5 text-[11.5px] leading-snug text-muted-foreground">{KINETIC_EFFECTS[styleKey].hint}.</p>
           </Group>
 
           <Group
@@ -272,42 +304,69 @@ export default function AnimateStudio({ primaryFont, pControls, secondaryFont, s
           >
             <div className="flex flex-col gap-1.5">
               <DialSlider label="Speed" suffix="×" value={speed} min={0.1} max={4} step={0.05} precision={2} onChange={setSpeed} />
-              {KINETIC_EFFECTS[styleKey].params.map(([key, label, min, max, step]) => (
+              {KINETIC_EFFECTS[styleKey].params.map(([key, label, min, max, step, , suffix]) => (
                 <DialSlider
                   key={`${styleKey}-${key}`}
                   label={label}
+                  suffix={suffix}
                   value={params[key]}
                   min={min} max={max} step={step}
-                  precision={step < 1 ? (step < 0.1 ? 2 : 1) : 0}
+                  precision={step < 1 ? (step < 0.01 ? 3 : step < 0.1 ? 2 : 1) : 0}
+                  onChange={(v) => setParam(key, v)}
+                />
+              ))}
+              {(KINETIC_EFFECTS[styleKey].choices ?? []).map(([key, label, options]) => (
+                <DialSegmented
+                  key={`${styleKey}-${key}`}
+                  label={label}
+                  wide
+                  options={options.map(([id, name]) => ({ id, label: name }))}
+                  value={params[key]}
                   onChange={(v) => setParam(key, v)}
                 />
               ))}
             </div>
-            {styleKey === 'magnet' && <p className="text-[11px] text-muted-foreground">Move your pointer over the stage — letters shy away.</p>}
           </Group>
 
-          <Group title="Type">
-            <textarea
-              value={text}
-              onChange={(e) => setText(e.target.value)}
-              rows={2}
-              aria-label="Animated text"
-              className="w-full resize-none rounded-xl bg-muted px-3 py-2 text-[13px] outline-none focus:ring-1 focus:ring-inset focus:ring-foreground/25"
-            />
-            <Segmented
-              value={role}
-              onChange={setRole}
-              options={[
-                { id: 'primary', label: primaryFont, style: { fontFamily: stack(primaryFont) } },
-                { id: 'secondary', label: secondaryFont, style: { fontFamily: stack(secondaryFont) } },
-              ]}
-            />
-            <DialSlider label="Size" suffix="px" value={size} min={24} max={260} step={1} onChange={setSize} />
+          <Group title="Text">
+            <textarea value={text} onChange={(e) => setText(e.target.value)} rows={2} aria-label="Animated text" className={cn(FIELD, 'resize-none py-2')} />
+            <DialSegmented label="Align" options={ALIGNS} value={align} onChange={setAlign} />
           </Group>
 
           <Group title="Look">
             <Swatches palettes={PALETTES} value={paletteId} onChange={setPaletteId} />
             <Segmented value={aspect} onChange={setAspect} options={ASPECTS} />
+          </Group>
+
+          <Group
+            title="Type"
+            aside={
+              <button
+                onClick={() => setLook(role === 'primary' ? startingLook(primaryFont, pControls) : startingLook(secondaryFont, sControls))}
+                className="flex items-center gap-1 text-[11px] text-muted-foreground hover:text-foreground"
+              >
+                <RotateCcw size={11} /> Reset
+              </button>
+            }
+          >
+            <Segmented
+              name="Face"
+              value={role}
+              onChange={setRole}
+              options={['primary', 'secondary'].map((id) => ({ id, label: looks[id].font, style: { fontFamily: stack(looks[id].font) } }))}
+            />
+            <FontSection
+              key={role}
+              font={font}
+              setFont={(next) => setLook({ font: next })}
+              controls={controls}
+              setControls={(next) => setLook({ controls: next })}
+              lhValue={controls.lh}
+              setLh={(lh) => setLook({ controls: { ...controls, lh } })}
+              sizeMax={260}
+              lines={false}
+            />
+            {fxNote && <p className="px-0.5 text-[11px] leading-snug text-muted-foreground">Exports can’t carry variable axes (other than weight) or OpenType features; they fall back to the font’s own shapes.</p>}
           </Group>
         </StudioPanel>
       </div>

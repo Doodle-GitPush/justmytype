@@ -107,6 +107,14 @@ export const fxStyle = (family, controls) => ({
 
 export const CASES = ['uppercase', 'lowercase', 'capitalize'];
 
+/** A case applied to the words themselves, for where CSS can't be left to it. */
+export const setCase = (text, tt) => {
+  if (tt === 'uppercase') return text.toUpperCase();
+  if (tt === 'lowercase') return text.toLowerCase();
+  if (tt === 'capitalize') return text.replace(/(^|[\s—–-])(\p{L})/gu, (_, gap, letter) => gap + letter.toUpperCase());
+  return text;
+};
+
 /** What each line starts from, and goes back to on Reset. */
 export const CONTROL_DEFAULTS = {
   heading: { size: 24, weight: 700, lh: 1.3, ls: 0 },

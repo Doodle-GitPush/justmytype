@@ -8,7 +8,7 @@ import { FOCUS, letGo, ROW } from './row';
  * options: [{ id, label, Icon?, badge? }] — with an Icon, `label` is its name,
  * shown beside it only `withNames`, and then only where there's room.
  */
-export default function DialSegmented({ label, name = label, options, value, onChange, tabs = false, withNames = false, className }) {
+export default function DialSegmented({ label, name = label, options, value, onChange, tabs = false, withNames = false, wide = false, className }) {
   // Nothing chosen (-1) hides the marker.
   const index = options.findIndex((o) => o.id === value);
   const step = (e) => {
@@ -23,7 +23,7 @@ export default function DialSegmented({ label, name = label, options, value, onC
   return (
     <div className={cn(ROW, 'flex items-center p-[3px]', label && 'pl-3', className)}>
       {label && <span className="flex-1 min-w-0 truncate text-foreground/70">{label}</span>}
-      <div role={tabs ? 'tablist' : 'radiogroup'} aria-label={name} onKeyDown={step} className={cn('relative flex h-full', label ? 'w-[60%]' : 'w-full')}>
+      <div role={tabs ? 'tablist' : 'radiogroup'} aria-label={name} onKeyDown={step} className={cn('relative flex h-full', label ? (wide ? 'w-[74%]' : 'w-[60%]') : 'w-full')}>
         <span
           aria-hidden="true"
           className={cn("absolute inset-y-0 left-0 rounded-[9px] bg-foreground motion-safe:transition-transform duration-300 ease-[cubic-bezier(0.3,1.25,0.5,1)]", index < 0 && "opacity-0")}

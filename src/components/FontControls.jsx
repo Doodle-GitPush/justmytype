@@ -28,7 +28,7 @@ const CASE_OPTIONS = [
 ];
 
 /** Case, italic, underline, strikethrough, colour, opacity and outline. */
-function StyleControls({ controls, set, hasItalic }) {
+function StyleControls({ controls, set, hasItalic, lines }) {
     const flip = (key) => () => set({ [key]: !controls[key] });
     return (
         <div className="flex flex-col gap-1.5">
@@ -37,8 +37,8 @@ function StyleControls({ controls, set, hasItalic }) {
                 label="Style"
                 options={[
                     { id: 'italic', label: 'Italic', title: hasItalic ? 'Italic' : 'Italic — this font has none, so it’s slanted', Icon: Italic, on: controls.italic, onToggle: flip('italic') },
-                    { id: 'underline', label: 'Underline', Icon: Underline, on: controls.underline, onToggle: flip('underline') },
-                    { id: 'strike', label: 'Strikethrough', Icon: Strikethrough, on: controls.strike, onToggle: flip('strike') },
+                    ...(lines ? [{ id: 'underline', label: 'Underline', Icon: Underline, on: controls.underline, onToggle: flip('underline') },
+                    { id: 'strike', label: 'Strikethrough', Icon: Strikethrough, on: controls.strike, onToggle: flip('strike') }] : []),
                 ]}
             />
             <DialColor label="Colour" value={controls.color} alpha={controls.op ?? 1} onChange={(color) => set({ color })} />
@@ -69,9 +69,11 @@ const axisStep = (a) => {
  *
  * `sizeBase` shows
  * Size as a percentage of that value: the headline scales with the screen,
- * so a pixel figure there would name a size nobody is looking at.
+ * so a pixel figure there would name a size nobody is looking at. Without
+ * `lines`, underline and strikethrough are left out, for type that's split
+ * into letters and has no line to draw.
  */
-export default function FontControls({ font, controls, setControls, lhValue, setLh, sizeBase }) {
+export default function FontControls({ font, controls, setControls, lhValue, setLh, sizeBase, sizeMax = 96, lines = true }) {
     const set = (patch) => setControls({ ...controls, ...patch });
     const meta = useMemo(() => FONT_METADATA.find(m => m.family === font), [font]);
 
@@ -131,7 +133,7 @@ export default function FontControls({ font, controls, setControls, lhValue, set
                         label="Size"
                         suffix="px"
                         value={controls.size}
-                        min={8} max={96} inputMax={200}
+                        min={8} max={sizeMax} inputMax={Math.max(200, sizeMax)}
                         onChange={(v) => set({ size: v })}
                     />
                 )}
@@ -149,7 +151,7 @@ export default function FontControls({ font, controls, setControls, lhValue, set
                 <DialSlider label="Word spacing" suffix="em" value={controls.ws ?? 0} min={-0.5} max={2} step={0.01} precision={2} onChange={(v) => set({ ws: v || undefined })} />
             </div>
             {heading('Appearance')}
-            <StyleControls controls={controls} set={set} hasItalic={meta?.hasItalic} />
+            <StyleControls controls={controls} set={set} hasItalic={meta?.hasItalic} lines={lines} />
 
             {axes.length > 0 && heading('Variable axes')}
             {axes.length > 0 && (
