@@ -1,4 +1,4 @@
-import { registerLoadedFont } from '../lib/fontLoader';
+import { fontDataReady, registerLoadedFont } from '../lib/fontLoader';
 
 export let FONTS = [
     'Wanted Sans', 'Plus Jakarta Sans', 'Bowlby One', 'Urbanist',
@@ -39,6 +39,8 @@ export const fetchAllFonts = async () => {
         }
     } catch (e) {
         console.error('Error fetching font library:', e);
+    } finally {
+        fontDataReady();
     }
     return FONTS;
 };

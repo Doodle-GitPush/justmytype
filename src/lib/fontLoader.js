@@ -51,24 +51,36 @@ export const familyQuery = (family) =>
 const cssUrl = (family, axis) =>
   `https://fonts.googleapis.com/css2?family=${family.replace(/\s+/g, '+')}${axis}&display=swap`;
 
+// Which weights and axes to ask for comes from the font database. Anything
+// wanted before that's here waits for it: asked for blind, Google sends the
+// Regular alone, and every other weight is then faked.
+let openGate;
+const dataReady = new Promise((resolve) => { openGate = resolve; });
+
+/** Call once the font database has loaded, or failed to. */
+export const fontDataReady = () => openGate();
+
+const arrivals = new Map(); // family → promise of its stylesheet
+
 export function loadFont(family) {
   if (!family || requested.has(family) || LOCAL_FAMILIES.has(family)) return;
   requested.add(family);
+  arrivals.set(family, dataReady.then(() => request(family)));
+}
 
+const request = (family) => new Promise((resolve) => {
   const link = document.createElement('link');
   link.rel = 'stylesheet';
+  link.onload = resolve;
   const variable = variableAxisFor(family);
   link.href = cssUrl(family, variable ?? axisFor(family));
   // A few families publish axis ranges the API won't serve for every
   // style — fall back to the static weights rather than no font at all.
-  if (variable) {
-    link.onerror = () => {
-      link.onerror = null;
-      link.href = cssUrl(family, axisFor(family));
-    };
-  }
+  link.onerror = variable
+    ? () => { link.onerror = resolve; link.href = cssUrl(family, axisFor(family)); }
+    : resolve;
   document.head.appendChild(link);
-}
+});
 
 /** Marks a family as already loaded — for fonts added directly via the
  *  FontFace API (user uploads), so loadFont never tries to fetch them
@@ -120,7 +132,9 @@ export function whenFontReady(family, timeout = 3000) {
   if (!family || !document.fonts) return Promise.resolve();
 
   return Promise.race([
-    document.fonts.load(`400 16px "${family}"`).then(() => document.fonts.ready),
+    Promise.resolve(arrivals.get(family))
+      .then(() => document.fonts.load(`400 16px "${family}"`))
+      .then(() => document.fonts.ready),
     new Promise((resolve) => setTimeout(resolve, timeout)),
   ]);
 }
