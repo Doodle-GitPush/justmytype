@@ -1,7 +1,6 @@
 import { useState, useMemo, useEffect, useRef } from 'react';
-import { X, Filter, XCircle, Upload, Wand2, Shuffle, Newspaper, Terminal, Smile, Gem, Radio, Type, Eye, RotateCcw } from 'lucide-react';
+import { X, Filter, XCircle, Upload, Wand2, Shuffle, Newspaper, Terminal, Smile, Gem, Radio, Eye } from 'lucide-react';
 import { TABS } from '../data/constants';
-import { SAMPLE } from '../data/content';
 import StudioLauncher from './StudioLauncher';
 import { MOODS } from '../lib/pairing';
 import MagneticSelect from './MagneticSelect';
@@ -83,14 +82,12 @@ function Section({ icon: Icon, title, aside, children }) {
 
 /**
  * The dock along the bottom: Typeface, New Pair and Studio. Typeface opens a
- * panel for what applies to the whole page — the view, your text, New
+ * panel for what applies to the whole page — the view, New
  * Pair's mood and which fonts it draws from. The heading's and subtext's
  * own settings live in TypeEditor.
  */
 export default function TypeDock({
     makeRoom,
-    sampleText, setSampleText,
-    leadText, setLeadText,
     setPrimaryFont, setPControls,
     fontList,
     onFilteredListChange,
@@ -288,7 +285,7 @@ export default function TypeDock({
             ref={dockRef}
             className={cn("fixed inset-x-0 bottom-0 z-40 flex flex-col items-center gap-3 px-3 sm:px-4 pb-[calc(env(safe-area-inset-bottom)+20px)] lg:pb-7 pointer-events-none", ROOM, makeRoom && MAKE_ROOM)}
         >
-            {/* The Typeface panel: view, your text, mood and filters. Each
+            {/* The Typeface panel: view, mood and filters. Each
                 line's own settings are in the editor beside the type. It grows up out of the dock and is
                 gone otherwise, so the type is all you see. */}
             <div
@@ -347,40 +344,6 @@ export default function TypeDock({
                                     );
                                 })}
                             </div>
-                        </Section>
-
-                        <Section
-                            icon={Type}
-                            title="Your text"
-                            aside={((sampleText && sampleText !== SAMPLE.title) || (leadText && leadText !== SAMPLE.lead)) && (
-                                <button onClick={() => { setSampleText(SAMPLE.title); setLeadText(SAMPLE.lead); }} className="flex items-center gap-1 text-[11px] text-muted-foreground hover:text-foreground">
-                                    <RotateCcw size={11} /> Reset
-                                </button>
-                            )}
-                        >
-                            <button
-                                onClick={() => {
-                                    // For touch, where there's no keyboard to start typing with:
-                                    // back to Focus, panel closed, caret in the headline.
-                                    setActiveTab('focus');
-                                    setIsTuneOpen(false);
-                                    setTimeout(() => {
-                                        const el = document.querySelector('[data-ambient-edit]');
-                                        if (!el) return;
-                                        el.focus();
-                                        const r = document.createRange();
-                                        r.selectNodeContents(el);
-                                        window.getSelection().removeAllRanges();
-                                        window.getSelection().addRange(r);
-                                    }, 450);
-                                }}
-                                className="mb-2 h-9 px-4 rounded-full border border-border bg-background text-[12.5px] font-medium text-foreground hover:border-foreground/30 transition-colors"
-                            >
-                                Edit the text now
-                            </button>
-                            <p className="text-[12px] leading-relaxed text-muted-foreground px-1">
-                                Just start typing — anywhere, in any view — and the specimen becomes your words. Paste to drop in a whole line, click the headline or subtext to edit it in place, and press Enter when you’re done (Shift+Enter for a new line).
-                            </p>
                         </Section>
 
                         <Section icon={Wand2} title="New Pair mood">
@@ -479,7 +442,7 @@ export default function TypeDock({
                 <button
                     onClick={() => setIsTuneOpen(v => !v)}
                     aria-expanded={isTuneOpen}
-                    aria-label={`Typeface — view (${view.label}), your text, mood and filters`}
+                    aria-label={`Typeface — view (${view.label}), mood and filters`}
                     className={cn(
                         "h-10 pl-1 pr-4 rounded-full flex items-center gap-2 border transition-all active:scale-95",
                         isTuneOpen ? "bg-foreground text-background border-foreground" : "bg-card text-foreground border-border hover:border-foreground/30"

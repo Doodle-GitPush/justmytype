@@ -734,8 +734,6 @@ ${rule('.body', secondaryFont, secondaryControls, bodyLineHeight)}`;
 
         <TypeDock
           makeRoom={!!editing}
-          sampleText={sampleText} setSampleText={setSampleText}
-          leadText={leadText} setLeadText={setLeadText}
           setPrimaryFont={setPrimaryFont} setPControls={setPrimaryControls}
           fontList={FONTS}
           onFilteredListChange={setFilteredFonts}
