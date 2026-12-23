@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { ArrowUpRight, Check, Copy, Sparkles } from 'lucide-react';
-import { Dialog, DialogTrigger, DialogContent, DialogTitle, DialogDescription } from './ui/dialog';
+import { Dialog, DialogContent, DialogTitle, DialogDescription } from './ui/dialog';
 import { FONT_METADATA } from '../data/fonts';
 import { loadFont } from '../lib/fontLoader';
 import { MOODS } from '../lib/pairing';
@@ -36,11 +36,6 @@ export default function ProjectBrief({ open, setOpen, mood, setMood, pool, prima
   const field = 'w-full rounded-xl border border-border bg-background px-3 py-2.5 text-sm focus-visible:outline-2 focus-visible:outline-primary';
   return (
     <Dialog open={open} onOpenChange={setOpen}>
-      <DialogTrigger asChild>
-        <button className="fixed left-3 top-3 lg:left-6 lg:top-6 z-40 flex h-8 items-center gap-1.5 rounded-full border border-border bg-card px-3 text-[12.5px] font-medium hover:border-foreground/30">
-          <Sparkles size={13} className="text-primary" />Match a brief
-        </button>
-      </DialogTrigger>
       <DialogContent className="block w-[calc(100%_-_24px)] max-w-xl max-h-[85dvh] overflow-y-auto rounded-2xl p-6 sm:p-8">
         <div className="mb-6 pr-4">
           <p className="text-xs uppercase tracking-[0.18em] font-semibold text-primary mb-3">The font matchmaker</p>

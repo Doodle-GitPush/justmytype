@@ -1,6 +1,7 @@
 import { useState, useEffect, useRef, useCallback, lazy, Suspense } from 'react';
-import { Moon, Sun, Check, Copy, Keyboard, Info, Link2, Trophy } from 'lucide-react';
+import { Moon, Sun, Check, Copy, Keyboard, Info, Link2, Trophy, Sparkles } from 'lucide-react';
 import TypeDock from './components/TypeDock';
+import Logo from './components/Logo';
 import ProjectBrief from './components/ProjectBrief';
 import PreviewArea from './components/PreviewArea';
 import StudioTeaser from './components/studio/StudioTeaser';
@@ -567,6 +568,15 @@ ${rule('.body', secondaryFont, secondaryControls, bodyLineHeight)}`;
 
         {/* Mobile header */}
         <header className="lg:hidden flex items-center justify-end gap-2 px-3 sm:px-4 py-2.5 z-40 shrink-0">
+          <div className="mr-auto"><Logo onClick={() => setActiveTab('focus')} /></div>
+
+          <button
+            onClick={() => setBriefOpen(true)}
+            aria-label="Match a brief"
+            className="flex items-center justify-center w-8 h-8 rounded-full border border-border bg-card text-foreground shrink-0"
+          >
+            <Sparkles size={14} />
+          </button>
           <button
             onClick={handleCopyShareLink}
             aria-label="Copy a link to this exact pairing"
@@ -588,8 +598,19 @@ ${rule('.body', secondaryFont, secondaryControls, bodyLineHeight)}`;
           </div>
         </header>
 
+        <div className="hidden lg:block absolute top-6 left-8 z-50">
+          <Logo onClick={() => setActiveTab('focus')} />
+        </div>
+
         {/* Desktop floating actions */}
         <div className="hidden lg:flex absolute top-6 right-8 items-center gap-3 z-50">
+
+          <button
+            onClick={() => setBriefOpen(true)}
+            className="flex h-8 items-center gap-1.5 rounded-full border border-border bg-card px-3 text-[12.5px] font-medium hover:border-foreground/30"
+          >
+            <Sparkles size={13} /> Match a brief
+          </button>
           {/* Font details — one button for two fonts, so it picks which. */}
           <div className="relative" ref={infoRef}>
             <ToolbarIconButton
