@@ -437,9 +437,6 @@
    Small, slow, looping — a card should look alive, not busy.
    Used through Tailwind's motion-safe:animate-[…] so they all
    stop under prefers-reduced-motion. */
-/* Two copies side by side: half-way is where it started. */
-@keyframes jmt-ticker { to { transform: translateX(-50%); } }
-
 @keyframes jmt-wave {
   0%, 100% { transform: translateY(0); }
   50% { transform: translateY(-9px); }
