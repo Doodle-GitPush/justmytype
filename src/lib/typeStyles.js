@@ -103,9 +103,66 @@ export const fxStyle = (family, controls) => ({
   fontFeatureSettings: featureSettings(controls?.features),
 });
 
+// ── Text styling ──────────────────────────────────────
+
+export const CASES = ['uppercase', 'lowercase', 'capitalize'];
+
+/** What each line starts from, and goes back to on Reset. */
+export const CONTROL_DEFAULTS = {
+  heading: { size: 24, weight: 700, lh: 1.3, ls: 0 },
+  subtext: { size: 15, weight: 400, lh: 1.7, ls: 0 },
+};
+
+/**
+ * Case, italics, lines, word spacing, colour and outline — all optional
+ * extras on a font's controls, so an untouched font adds nothing. Opacity
+ * goes through the colour rather than `opacity`, which the entrance
+ * animations own.
+ *
+ * controls: { tt, italic, underline, strike, ws (em), color (#rrggbb), op (0–1), outline (px) }
+ */
+export const textStyle = (c) => {
+  if (!c) return {};
+  const out = {};
+  if (c.tt) out.textTransform = c.tt;
+  if (c.italic) out.fontStyle = 'italic';
+  const lines = [c.underline && 'underline', c.strike && 'line-through'].filter(Boolean);
+  if (lines.length) {
+    out.textDecorationLine = lines.join(' ');
+    out.textDecorationThickness = 'from-font';
+    out.textUnderlineOffset = '0.12em';
+  }
+  if (c.ws) out.wordSpacing = `${c.ws}em`;
+  if (c.color) out.color = c.color;
+  if (c.op !== undefined && c.op < 1) {
+    out.color = `color-mix(in srgb, ${c.color ?? 'var(--color-foreground)'} ${Math.round(c.op * 100)}%, transparent)`;
+  }
+  // Outlined type is hollow: the stroke takes the colour, the fill goes.
+  if (c.outline) {
+    out.WebkitTextStroke = `${c.outline}px currentColor`;
+    out.WebkitTextFillColor = 'transparent';
+  }
+  return out;
+};
+
+/** The extras worth sharing, checked — they may arrive from a link. */
+export const pickTextStyle = (c) => {
+  if (!c || typeof c !== 'object') return {};
+  const out = {};
+  if (CASES.includes(c.tt)) out.tt = c.tt;
+  for (const k of ['italic', 'underline', 'strike']) if (c[k] === true) out[k] = true;
+  const num = (k, lo, hi) => { if (typeof c[k] === 'number' && c[k] >= lo && c[k] <= hi) out[k] = c[k]; };
+  num('ws', -0.5, 2);
+  num('op', 0, 1);
+  num('outline', 0, 8);
+  if (/^#[0-9a-f]{6}$/i.test(c.color ?? '')) out.color = c.color;
+  return out;
+};
+
 /** Just the face — family plus its axes/features — without size or spacing. */
 export const faceOf = (style) => ({
   fontFamily: style.fontFamily,
+  fontStyle: style.fontStyle,
   fontVariationSettings: style.fontVariationSettings,
   fontFeatureSettings: style.fontFeatureSettings,
 });
@@ -118,4 +175,5 @@ export const typeStyle = (family, controls, lineHeightOverride) => ({
   lineHeight: lineHeightOverride ?? controls.lh,
   letterSpacing: `${controls.ls}em`,
   ...fxStyle(family, controls),
+  ...textStyle(controls),
 });

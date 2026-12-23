@@ -15,7 +15,7 @@ import { track } from '../lib/achievements';
 /** Rendering ~1,900 items at once locks the thread; show a window until they search. */
 const INITIAL_VISIBLE = 60;
 
-export default function FontSection({ font, setFont, controls, setControls, lhValue, setLh, fontList = FONTS }) {
+export default function FontSection({ font, setFont, controls, setControls, lhValue, setLh, fontList = FONTS, stacked = false, sizeBase }) {
     const [open, setOpen] = useState(false);
     const [query, setQuery] = useState('');
     const [uploadError, setUploadError] = useState(null);
@@ -57,7 +57,7 @@ export default function FontSection({ font, setFont, controls, setControls, lhVa
                         variant="outline"
                         role="combobox"
                         aria-expanded={open}
-                        className="w-full justify-between mb-6 h-10 px-3 font-normal"
+                        className="w-full justify-between mb-3 h-10 px-3 font-normal"
                         style={{ fontFamily: stack(font) }}
                     >
                         <span className="truncate">{font || "Select font…"}</span>
@@ -133,7 +133,7 @@ export default function FontSection({ font, setFont, controls, setControls, lhVa
                 </PopoverContent>
             </Popover>
 
-            <FontControls font={font} controls={controls} setControls={setControls} lhValue={lhValue} setLh={setLh} />
+            <FontControls font={font} controls={controls} setControls={setControls} lhValue={lhValue} setLh={setLh} stacked={stacked} sizeBase={sizeBase} />
         </div>
     );
 }

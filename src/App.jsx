@@ -2,6 +2,7 @@ import { useState, useEffect, useRef, useCallback, lazy, Suspense } from 'react'
 import { Moon, Sun, Check, Copy, Keyboard, Info, Link2, Trophy, Sparkles } from 'lucide-react';
 import TypeDock from './components/TypeDock';
 import Logo from './components/Logo';
+import TypeEditor from './components/TypeEditor';
 import ProjectBrief from './components/ProjectBrief';
 import PreviewArea from './components/PreviewArea';
 import StudioTeaser from './components/studio/StudioTeaser';
@@ -13,7 +14,7 @@ import { TABS } from './data/constants';
 import { FONTS, fetchAllFonts } from './data/fonts';
 import { SAMPLE } from './data/content';
 import { loadFont, whenFontReady, familyQuery } from './lib/fontLoader';
-import { fallbackFor, fxStyle } from './lib/typeStyles';
+import { fallbackFor, fxStyle, textStyle, CONTROL_DEFAULTS } from './lib/typeStyles';
 import { track, onUnlock } from './lib/achievements';
 import { DUR } from './lib/gsap';
 import { buildShareUrl, readShareState } from './lib/shareLink';
@@ -99,6 +100,8 @@ export default function App() {
   const shared = readShareState();
 
   const [isTuneOpen, setIsTuneOpen] = useState(false);
+  // Which line the type editor is open on: 'heading', 'subtext' or null.
+  const [editTarget, setEditTarget] = useState(null);
   const [briefOpen, setBriefOpen] = useState(false);
   const [isDark, setIsDark] = useState(() =>
     window.matchMedia?.('(prefers-color-scheme: dark)').matches ?? false
@@ -147,15 +150,15 @@ export default function App() {
     setStudio(null);
     setRevealKey(k => k + 1);
   };
-  const [bodyLineHeight, setBodyLineHeight] = useState(() => shared?.bodyLineHeight ?? 1.7);
+  const [bodyLineHeight, setBodyLineHeight] = useState(() => shared?.bodyLineHeight ?? CONTROL_DEFAULTS.subtext.lh);
 
   const [primaryFont, setPrimaryFont] = useState(() => shared?.primaryFont ?? 'Plus Jakarta Sans');
   const [primaryLocked, setPrimaryLocked] = useState(false);
-  const [primaryControls, setPrimaryControls] = useState(() => shared?.primaryControls ?? { size: 24, weight: 700, lh: 1.3, ls: 0 });
+  const [primaryControls, setPrimaryControls] = useState(() => shared?.primaryControls ?? CONTROL_DEFAULTS.heading);
 
   const [secondaryFont, setSecondaryFont] = useState(() => shared?.secondaryFont ?? 'Urbanist');
   const [secondaryLocked, setSecondaryLocked] = useState(false);
-  const [secondaryControls, setSecondaryControls] = useState(() => shared?.secondaryControls ?? { size: 16, weight: 400, lh: 1.7, ls: 0 });
+  const [secondaryControls, setSecondaryControls] = useState(() => shared?.secondaryControls ?? CONTROL_DEFAULTS.subtext);
 
   const [sampleText, setSampleText] = useState(() => shared?.sampleText ?? SAMPLE.title);
   const [copied, setCopied] = useState(false);
@@ -393,10 +396,14 @@ export default function App() {
     return () => window.removeEventListener('keydown', handler);
   }, [generateRandomPair, activeTab, studio, briefOpen, startTyping]);
 
+  // The type editor belongs to Focus, and yields to the Typeface panel.
+  const editing = activeTab === 'focus' && !isTuneOpen ? editTarget : null;
+
   // ── Copy CSS ────────────────────────────────────────
   const handleCopyCss = async () => {
     const rule = (selector, family, c, lh) => {
       const fx = fxStyle(family, c);
+      const st = textStyle(c);
       return [
         `${selector} {`,
         `  font-family: '${family}', ${fallbackFor(family)};`,
@@ -406,6 +413,14 @@ export default function App() {
         `  letter-spacing: ${c.ls}em;`,
         fx.fontVariationSettings && `  font-variation-settings: ${fx.fontVariationSettings};`,
         fx.fontFeatureSettings && `  font-feature-settings: ${fx.fontFeatureSettings};`,
+        c.tt && `  text-transform: ${c.tt};`,
+        c.italic && '  font-style: italic;',
+        st.textDecorationLine && `  text-decoration: ${st.textDecorationLine};`,
+        c.ws && `  word-spacing: ${c.ws}em;`,
+        c.color && `  color: ${c.color};`,
+        c.op !== undefined && `  opacity: ${c.op};`,
+        c.outline && `  -webkit-text-stroke: ${c.outline}px currentColor;`,
+        c.outline && '  -webkit-text-fill-color: transparent;',
         '}',
       ].filter(Boolean).join('\n');
     };
@@ -723,7 +738,7 @@ ${rule('.body', secondaryFont, secondaryControls, bodyLineHeight)}`;
           fontList={FONTS}
           bodyLineHeight={bodyLineHeight} setBodyLineHeight={setBodyLineHeight}
           onFilteredListChange={setFilteredFonts}
-          isTuneOpen={isTuneOpen} setIsTuneOpen={setIsTuneOpen}
+          isTuneOpen={isTuneOpen} setIsTuneOpen={(v) => { setEditTarget(null); setIsTuneOpen(v); }}
           generateRandomPair={generateRandomPair}
           mood={mood} setMood={setMood}
           pairReason={pairReason}
@@ -739,15 +754,30 @@ ${rule('.body', secondaryFont, secondaryControls, bodyLineHeight)}`;
           sampleText={sampleText} setSampleText={setSampleText}
           primaryLocked={primaryLocked} setPrimaryLocked={setPrimaryLocked}
           secondaryLocked={secondaryLocked} setSecondaryLocked={setSecondaryLocked}
+          editTarget={editing} onEditTarget={(t) => { setEditTarget(t); setIsTuneOpen(false); }}
           bodyLineHeight={bodyLineHeight}
           revealKey={revealKey}
           pageRevealKey={pageRevealKey}
         />
 
 
+        <TypeEditor
+          target={editing} setTarget={setEditTarget}
+          heading={{
+            font: primaryFont, setFont: setPrimaryFont,
+            controls: primaryControls, setControls: setPrimaryControls,
+            lh: primaryControls.lh, setLh: (v) => setPrimaryControls((c) => ({ ...c, lh: v })),
+          }}
+          subtext={{
+            font: secondaryFont, setFont: setSecondaryFont,
+            controls: secondaryControls, setControls: setSecondaryControls,
+            lh: bodyLineHeight, setLh: setBodyLineHeight,
+          }}
+        />
+
         <StudioTeaser
           trigger={revealKey}
-          blocked={isTuneOpen}
+          blocked={isTuneOpen || !!editing}
           primaryFont={primaryFont}
           weight={primaryControls.weight}
           onOpen={openStudio}

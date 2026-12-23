@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
-import { RotateCcw } from 'lucide-react';
+import { CaseLower, CaseSensitive, CaseUpper, Italic, Minus, RotateCcw, Strikethrough, Underline } from 'lucide-react';
 import { FONT_METADATA } from '../data/fonts';
 import { axesFor, axisName, weightRangeFor, OT_FEATURES, featureEnabled } from '../lib/typeStyles';
 import { track } from '../lib/achievements';
@@ -48,13 +48,84 @@ function Toggle({ on, onClick, children, title, className }) {
             className={cn(
                 "text-[11px] px-2.5 py-1 rounded-md border font-medium transition-colors",
                 on
-                    ? "bg-primary/10 text-primary border-primary/40"
+                    ? "bg-foreground text-background border-foreground"
                     : "text-muted-foreground border-border hover:text-foreground hover:border-foreground/30",
                 className
             )}
         >
             {children}
         </button>
+    );
+}
+
+const CASE_OPTIONS = [
+    { id: undefined, label: 'As typed', Icon: Minus },
+    { id: 'uppercase', label: 'UPPERCASE', Icon: CaseUpper },
+    { id: 'lowercase', label: 'lowercase', Icon: CaseLower },
+    { id: 'capitalize', label: 'Capitalise Each Word', Icon: CaseSensitive },
+];
+
+function IconToggle({ on, onClick, label, children, ...rest }) {
+    return (
+        <button
+            type="button"
+            onClick={onClick}
+            aria-label={label}
+            title={label}
+            className={cn(
+                "flex-1 h-7 rounded-md flex items-center justify-center transition-colors",
+                on ? "bg-foreground text-background" : "text-muted-foreground hover:text-foreground hover:bg-muted"
+            )}
+            {...rest}
+        >
+            {children}
+        </button>
+    );
+}
+
+/** Case, italic, underline, strikethrough, colour, opacity and outline. */
+function StyleControls({ controls, set, hasItalic }) {
+    const row = "flex gap-0.5 p-0.5 rounded-lg border border-border bg-card";
+    return (
+        <div className="flex flex-col gap-2">
+            <div className="flex gap-2">
+                <div role="radiogroup" aria-label="Case" className={cn(row, "flex-[4]")}>
+                    {CASE_OPTIONS.map(({ id, label, Icon }) => (
+                        <IconToggle key={label} role="radio" aria-checked={controls.tt === id} on={controls.tt === id} label={label} onClick={() => set({ tt: id })}>
+                            <Icon size={15} />
+                        </IconToggle>
+                    ))}
+                </div>
+                <div role="group" aria-label="Style" className={cn(row, "flex-[3]")}>
+                    <IconToggle aria-pressed={!!controls.italic} on={controls.italic} label={hasItalic ? 'Italic' : 'Italic — this font has none, so it’s slanted'} onClick={() => set({ italic: !controls.italic })}><Italic size={13} /></IconToggle>
+                    <IconToggle aria-pressed={!!controls.underline} on={controls.underline} label="Underline" onClick={() => set({ underline: !controls.underline })}><Underline size={13} /></IconToggle>
+                    <IconToggle aria-pressed={!!controls.strike} on={controls.strike} label="Strikethrough" onClick={() => set({ strike: !controls.strike })}><Strikethrough size={13} /></IconToggle>
+                </div>
+            </div>
+            <div className="flex items-center gap-2 h-8 rounded-lg border border-border bg-card pl-1.5 pr-1">
+                <label className="flex-1 flex items-center gap-2 cursor-pointer">
+                    <span className={cn("relative w-5 h-5 rounded-full border border-border overflow-hidden", !controls.color && "bg-foreground")} style={{ backgroundColor: controls.color }}>
+                        <input
+                            type="color"
+                            value={controls.color ?? '#0a0a0a'}
+                            onChange={(e) => set({ color: e.target.value })}
+                            aria-label="Colour"
+                            className="absolute inset-0 w-full h-full opacity-0 cursor-pointer"
+                        />
+                    </span>
+                    <span className="text-[12px] text-foreground tabular-nums">{controls.color ? controls.color.toUpperCase() : 'Automatic colour'}</span>
+                </label>
+                {controls.color && (
+                    <button type="button" onClick={() => set({ color: undefined })} aria-label="Back to automatic colour" title="Back to automatic" className="w-6 h-6 rounded-md flex items-center justify-center text-muted-foreground hover:text-foreground hover:bg-muted">
+                        <RotateCcw size={11} />
+                    </button>
+                )}
+            </div>
+            <div className="grid grid-cols-2 gap-2">
+                <ScrubField label="Opacity" suffix="%" value={Math.round((controls.op ?? 1) * 100)} min={5} max={100} step={1} sensitivity={2} onChange={(v) => set({ op: v >= 100 ? undefined : v / 100 })} />
+                <ScrubField label="Outline" suffix="px" value={controls.outline ?? 0} min={0} max={8} step={0.1} precision={1} sensitivity={4} onChange={(v) => set({ outline: v || undefined })} />
+            </div>
+        </div>
     );
 }
 
@@ -77,8 +148,14 @@ const axisStep = (a) => {
  * is actually driven by the app-wide bodyLineHeight, not its own controls.lh
  * (which exists in state but is silently overridden everywhere it paints),
  * so the caller has to say explicitly which value/setter is the real one.
+ *
+ * `stacked` lays every section out at once instead of in tabs, for the
+ * editor beside the type, which has the height for it. `sizeBase` shows
+ * Size as a percentage of that value: the headline scales with the screen,
+ * so a pixel figure there would name a size nobody is looking at.
  */
-export default function FontControls({ font, controls, setControls, lhValue, setLh }) {
+export default function FontControls({ font, controls, setControls, lhValue, setLh, stacked = false, sizeBase }) {
+    const set = (patch) => setControls({ ...controls, ...patch });
     const meta = useMemo(() => FONT_METADATA.find(m => m.family === font), [font]);
 
     // Only offer weights the family actually ships — or, for a family that's
@@ -128,20 +205,35 @@ export default function FontControls({ font, controls, setControls, lhValue, set
     // A font without axes can't stay on the Axes tab.
     const current = tabs.some(t => t.id === tab) ? tab : 'basics';
 
-    return (
-        <div className="flex flex-col gap-3">
-            <Tabs tabs={tabs} value={current} onChange={setTab} />
+    const showing = (id) => (stacked ? tabs.some(t => t.id === id) : current === id);
+    const heading = (text) => stacked && <h3 className="text-[12px] font-medium text-foreground pt-1">{text}</h3>;
 
-            {current === 'basics' && (
+    return (
+        <div className={cn("flex flex-col", stacked ? "gap-2.5" : "gap-3")}>
+            {!stacked && <Tabs tabs={tabs} value={current} onChange={setTab} />}
+
+            {showing('basics') && (
+            <>
             <div className="grid grid-cols-2 gap-2">
-                <ScrubField
-                    label="Size"
-                    suffix="px"
-                    value={controls.size}
-                    min={12} max={200} step={1}
-                    sensitivity={3}
-                    onChange={(v) => setControls({ ...controls, size: v })}
-                />
+                {sizeBase ? (
+                    <ScrubField
+                        label="Size"
+                        suffix="%"
+                        value={Math.round((controls.size / sizeBase) * 100)}
+                        min={40} max={400} step={1}
+                        sensitivity={2}
+                        onChange={(v) => set({ size: Math.round((v / 100) * sizeBase * 100) / 100 })}
+                    />
+                ) : (
+                    <ScrubField
+                        label="Size"
+                        suffix="px"
+                        value={controls.size}
+                        min={8} max={200} step={1}
+                        sensitivity={3}
+                        onChange={(v) => set({ size: v })}
+                    />
+                )}
 
                 {wRange ? (
                     <ScrubField
@@ -162,29 +254,47 @@ export default function FontControls({ font, controls, setControls, lhValue, set
                     />
                 )}
 
+                <div className="col-span-2">
                 <ScrubField
-                    label="Line"
+                    label="Line height"
                     value={lhValue}
-                    min={0.8} max={2.5} step={0.05}
+                    min={0.6} max={3} step={0.05}
                     precision={2}
                     sensitivity={8}
                     onChange={setLh}
                 />
+                </div>
 
-                {/* No "em" suffix — it doesn't fit beside a 4-char value in a
-                    half-width cell, and the label already implies the unit. */}
-                <ScrubField
-                    label="Letter"
-                    value={controls.ls}
-                    min={-0.1} max={0.5} step={0.01}
-                    precision={2}
-                    sensitivity={8}
-                    onChange={(v) => setControls({ ...controls, ls: v })}
-                />
+                <div className="col-span-2">
+                    <ScrubField
+                        label="Letter spacing"
+                        suffix="em"
+                        value={controls.ls}
+                        min={-0.15} max={1} step={0.005}
+                        precision={3}
+                        sensitivity={4}
+                        onChange={(v) => set({ ls: v })}
+                    />
+                </div>
+                <div className="col-span-2">
+                    <ScrubField
+                        label="Word spacing"
+                        suffix="em"
+                        value={controls.ws ?? 0}
+                        min={-0.5} max={2} step={0.01}
+                        precision={2}
+                        sensitivity={4}
+                        onChange={(v) => set({ ws: v || undefined })}
+                    />
+                </div>
             </div>
+            {heading('Style')}
+            <StyleControls controls={controls} set={set} hasItalic={meta?.hasItalic} />
+            </>
             )}
 
-            {current === 'axes' && (
+            {showing('axes') && heading('Variable axes')}
+            {showing('axes') && (
                 <div className="flex flex-col gap-3">
                     {axes.map(a => {
                         const step = axisStep(a);
@@ -221,7 +331,8 @@ export default function FontControls({ font, controls, setControls, lhValue, set
                 </div>
             )}
 
-            {current === 'features' && (
+            {showing('features') && heading('Kerning & OpenType')}
+            {showing('features') && (
                 <div className="flex flex-col gap-3">
                     {FEATURE_GROUPS.map(g => (
                         <div key={g.title} className="flex flex-col gap-1.5">

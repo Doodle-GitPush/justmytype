@@ -113,7 +113,7 @@ export default function ScrubField({
                 onKeyDown={onKeyDown}
                 title={`Drag to change ${label.toLowerCase()}`}
                 className={cn(
-                    "select-none touch-none text-[10px] font-semibold uppercase tracking-wider text-muted-foreground",
+                    "shrink-0 whitespace-nowrap select-none touch-none text-[10px] font-semibold uppercase tracking-wider text-muted-foreground",
                     "px-1.5 rounded outline-none focus-visible:ring-1 focus-visible:ring-primary",
                     disabled ? "cursor-not-allowed" : "cursor-ew-resize hover:text-foreground"
                 )}

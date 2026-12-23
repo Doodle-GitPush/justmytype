@@ -1,5 +1,6 @@
 import { SAMPLE } from '../data/content';
 import { TABS } from '../data/constants';
+import { pickTextStyle } from './typeStyles';
 
 // atob/btoa only handle Latin1 — escape/unescape round-trips arbitrary
 // UTF-8 (custom sample text, accented font names) through that safely.
@@ -29,8 +30,8 @@ const pickTags = (obj, type) => {
   return Object.keys(out).length ? out : undefined;
 };
 
-const withExtras = (controls, axes, features) => {
-  const next = { ...controls };
+const withExtras = (controls, axes, features, style) => {
+  const next = { ...controls, ...pickTextStyle(style) };
   const a = pickTags(axes, 'number');
   const f = pickTags(features, 'boolean');
   if (a) next.axes = a;
@@ -55,6 +56,11 @@ export function buildShareUrl({ primaryFont, primaryControls, secondaryFont, sec
   if (nonEmpty(secondaryControls.axes)) payload.sa = secondaryControls.axes;
   if (nonEmpty(primaryControls.features)) payload.pft = primaryControls.features;
   if (nonEmpty(secondaryControls.features)) payload.sft = secondaryControls.features;
+  // Case, italics, colour and the like.
+  const pst = pickTextStyle(primaryControls);
+  const sst = pickTextStyle(secondaryControls);
+  if (nonEmpty(pst)) payload.pst = pst;
+  if (nonEmpty(sst)) payload.sst = sst;
   if (sampleText && sampleText !== SAMPLE.title) payload.t = sampleText;
   if (activeTab && activeTab !== 'focus') payload.tab = activeTab;
 
@@ -75,9 +81,9 @@ export function readShareState() {
     if (typeof payload.pf === 'string') state.primaryFont = payload.pf;
     if (typeof payload.sf === 'string') state.secondaryFont = payload.sf;
     const pc = controlsFromArray(payload.pc);
-    if (pc) state.primaryControls = withExtras(pc, payload.pa, payload.pft);
+    if (pc) state.primaryControls = withExtras(pc, payload.pa, payload.pft, payload.pst);
     const sc = controlsFromArray(payload.sc);
-    if (sc) state.secondaryControls = withExtras(sc, payload.sa, payload.sft);
+    if (sc) state.secondaryControls = withExtras(sc, payload.sa, payload.sft, payload.sst);
     if (typeof payload.blh === 'number') state.bodyLineHeight = payload.blh;
     if (typeof payload.t === 'string') state.sampleText = payload.t;
     if (TABS.some((t) => t.id === payload.tab)) state.activeTab = payload.tab;

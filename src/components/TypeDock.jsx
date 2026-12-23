@@ -9,7 +9,7 @@ import { MOOD_MARKS } from '../data/moodMarks';
 import { track } from '../lib/achievements';
 import FontSection from './FontSection';
 import FontControls from './FontControls';
-import { stack } from '../lib/typeStyles';
+import { stack, CONTROL_DEFAULTS } from '../lib/typeStyles';
 import { Accordion, AccordionItem, AccordionTrigger, AccordionContent } from "@/components/ui/accordion";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
 import { FONT_METADATA, loadCustomFont } from '../data/fonts';
@@ -549,6 +549,7 @@ export default function TypeDock({
                                             lhValue={item.lhValue}
                                             setLh={item.setLh}
                                             fontList={filteredList}
+                                            sizeBase={item.value === 'primary' ? CONTROL_DEFAULTS.heading.size : undefined}
                                         />
                                     </AccordionContent>
                                 </AccordionItem>

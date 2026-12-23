@@ -3,7 +3,7 @@ import { AlignLeft, AlignCenter, AlignRight, Lock, Unlock } from 'lucide-react';
 import { cn } from '@/lib/utils';
 import { gsap, useGSAP, EASE, DUR, prefersReducedMotion } from '@/lib/gsap';
 import { SAMPLE } from '../../data/content';
-import { stack, fxStyle } from '../../lib/typeStyles';
+import { stack, fxStyle, textStyle } from '../../lib/typeStyles';
 
 // Primary's default Size control value — the scale below is relative to
 // this, so leaving the slider untouched reproduces the old fixed clamps.
@@ -23,6 +23,11 @@ const sizeFor = (len, size) => {
   if (len > 20) return `clamp(${26 * scale}px,${4.6 * scale}vw,${60 * scale}px)`;
   return `clamp(${38 * scale}px,${7.6 * scale}vw,${118 * scale}px)`;
 };
+
+// Hovering a line tints it, and the one being edited keeps the tint. The
+// spread shadow pads the tint out without taking any room in the layout.
+const EDITABLE = 'rounded-md transition-[background-color,box-shadow] duration-150 hover:bg-foreground/[0.04] hover:shadow-[0_0_0_8px_hsl(var(--foreground)/0.04)]';
+const EDITING = 'bg-foreground/[0.04] shadow-[0_0_0_8px_hsl(var(--foreground)/0.04)]';
 
 const ALIGN_KEY = 'jmt:focus-align';
 const ALIGNS = [
@@ -73,7 +78,7 @@ function PairLabel({ role, font, locked, onToggle, side }) {
   );
 }
 
-export default function FocusPreview({ primaryFont, secondaryFont, pControls, sControls, text, revealKey, bodyLineHeight, onTextChange, primaryLocked, setPrimaryLocked, secondaryLocked, setSecondaryLocked }) {
+export default function FocusPreview({ primaryFont, secondaryFont, pControls, sControls, text, revealKey, bodyLineHeight, onTextChange, primaryLocked, setPrimaryLocked, secondaryLocked, setSecondaryLocked, editTarget, onEditTarget }) {
   const wordRef = useRef(null);
   const subRef = useRef(null);
   const [align, setAlignState] = useState(readAlign);
@@ -165,7 +170,13 @@ export default function FocusPreview({ primaryFont, secondaryFont, pControls, sC
   );
 
   return (
-    <div className="flex-1 flex flex-col items-center justify-start px-4 sm:px-8 pt-[max(40px,calc(50vh-200px))] min-h-0">
+    <div
+      className={cn(
+        'flex-1 flex flex-col items-center justify-start px-4 sm:px-8 min-h-0 max-lg:transition-[padding] duration-300',
+        // On phones the editor is a bottom sheet: lift the type clear of it.
+        editTarget ? 'pt-6 lg:pt-[max(40px,calc(50vh-200px))]' : 'pt-[max(40px,calc(50vh-200px))]'
+      )}
+    >
       {/* The block hangs from a fixed point near the middle of the page,
           so the labels on top never move: a longer headline or a new pair
           grows the type downward instead of pushing them up. */}
@@ -186,6 +197,8 @@ export default function FocusPreview({ primaryFont, secondaryFont, pControls, sC
           aria-label="Preview text"
           title="Click to edit — or just start typing"
           data-ambient-edit
+          data-type-target
+          onClick={() => onEditTarget?.('heading')}
           onInput={(e) => onTextChange?.(e.currentTarget.textContent)}
           onBlur={(e) => { if (!e.currentTarget.textContent.trim()) onTextChange?.(''); }}
           onKeyDown={(e) => {
@@ -199,7 +212,7 @@ export default function FocusPreview({ primaryFont, secondaryFont, pControls, sC
               else e.currentTarget.blur();
             }
           }}
-          className="w-full tracking-tight text-foreground [text-wrap:balance] hyphens-none outline-none cursor-text rounded-lg caret-foreground"
+          className={cn('w-full tracking-tight text-foreground [text-wrap:balance] hyphens-none outline-none cursor-text caret-foreground', EDITABLE, editTarget === 'heading' && EDITING)}
           style={{
             fontFamily: stack(shown.primaryFont),
             fontWeight: shown.pWeight,
@@ -207,19 +220,24 @@ export default function FocusPreview({ primaryFont, secondaryFont, pControls, sC
             lineHeight: pControls.lh,
             letterSpacing: `${pControls.ls}em`,
             ...fxStyle(shown.primaryFont, pControls),
+            ...textStyle(pControls),
           }}
         />
 
         <div
           ref={subRef}
-          className="w-full mt-5 sm:mt-6 text-foreground [text-wrap:balance]"
+          data-type-target
+          onClick={() => onEditTarget?.('subtext')}
+          title="Click to style"
+          className={cn('w-full mt-6 sm:mt-7 text-foreground [text-wrap:balance] cursor-pointer', EDITABLE, editTarget === 'subtext' && EDITING)}
           style={{
             fontFamily: stack(shown.secondaryFont),
             fontWeight: shown.sWeight,
-            fontSize: `${sControls.size * 0.94}px`,
+            fontSize: `${sControls.size}px`,
             lineHeight: bodyLineHeight,
             letterSpacing: `${sControls.ls}em`,
             ...fxStyle(shown.secondaryFont, sControls),
+            ...textStyle(sControls),
           }}
         >
           {SAMPLE.lead}
