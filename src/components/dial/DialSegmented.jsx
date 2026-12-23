@@ -5,9 +5,10 @@ import { FOCUS, letGo, ROW } from './row';
  * One choice out of a few, with a marker that slides to it. Give it a
  * `label` for a settings row, or leave it off for full-width tabs.
  *
- * options: [{ id, label, Icon?, badge? }] — with an Icon, `label` is its name.
+ * options: [{ id, label, Icon?, badge? }] — with an Icon, `label` is its name,
+ * shown beside it only `withNames`, and then only where there's room.
  */
-export default function DialSegmented({ label, name = label, options, value, onChange, tabs = false }) {
+export default function DialSegmented({ label, name = label, options, value, onChange, tabs = false, withNames = false }) {
   const index = Math.max(0, options.findIndex((o) => o.id === value));
   const step = (e) => {
     const by = { ArrowRight: 1, ArrowDown: 1, ArrowLeft: -1, ArrowUp: -1 }[e.key];
@@ -42,7 +43,8 @@ export default function DialSegmented({ label, name = label, options, value, onC
               onClick={(e) => { onChange(o.id); letGo(e); }}
               className={cn('relative flex-1 min-w-0 rounded-[9px] flex items-center justify-center gap-1 transition-colors duration-200', FOCUS, on ? 'text-background' : 'text-foreground/60 hover:text-foreground')}
             >
-              {o.Icon ? <o.Icon size={15} /> : o.label}
+              {o.Icon ? <o.Icon size={withNames ? 14 : 15} className="shrink-0" /> : o.label}
+              {o.Icon && withNames && <span className="hidden sm:inline ml-0.5">{o.label}</span>}
               {o.badge ? <span className={cn('min-w-[15px] h-[15px] px-1 rounded-full text-[9px] leading-[15px] tabular-nums', on ? 'bg-background text-foreground' : 'bg-foreground text-background')}>{o.badge}</span> : null}
             </button>
           );

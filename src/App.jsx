@@ -402,7 +402,7 @@ export default function App() {
     return () => window.removeEventListener('keydown', handler);
   }, [generateRandomPair, activeTab, studio, briefOpen, startTyping]);
 
-  // The type editor belongs to Focus, and yields to the Typeface panel.
+  // The type editor belongs to Focus, and yields to the Filters panel.
   const editing = activeTab === 'focus' && !isTuneOpen ? editTarget : null;
 
   // ── Copy CSS ────────────────────────────────────────

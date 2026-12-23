@@ -1,10 +1,11 @@
 import { useState, useMemo, useEffect, useRef } from 'react';
-import { X, Filter, XCircle, Upload, Wand2, Shuffle, Newspaper, Terminal, Smile, Gem, Radio, Eye, SlidersHorizontal } from 'lucide-react';
+import { X, Filter, XCircle, Upload, Shuffle, Newspaper, Terminal, Smile, Gem, Radio } from 'lucide-react';
 import { TABS } from '../data/constants';
 import StudioLauncher from './StudioLauncher';
 import { MOODS } from '../lib/pairing';
-import MagneticSelect from './MagneticSelect';
-import { MOOD_MARKS } from '../data/moodMarks';
+import DialSegmented from './dial/DialSegmented';
+import DialSwitch from './dial/DialSwitch';
+import { FOCUS, ROW } from './dial/row';
 import { track } from '../lib/achievements';
 import { FONT_METADATA, loadCustomFont } from '../data/fonts';
 import { gsap, useGSAP, EASE, DUR, prefersReducedMotion } from '@/lib/gsap';
@@ -18,32 +19,6 @@ const WEIGHT_GROUPS = [
     { label: 'Bold', min: 600, max: 900 }
 ];
 
-function Pill({ active, onClick, children, count, disabled, className }) {
-    return (
-        <button
-            onClick={onClick}
-            disabled={disabled}
-            aria-pressed={active}
-            className={cn(
-                "text-[11px] px-3 py-1.5 rounded-full border font-medium transition-all duration-200 active:scale-95 flex items-center gap-1.5",
-                active
-                    ? "bg-foreground text-background border-foreground"
-                    : "bg-transparent text-muted-foreground border-border hover:border-foreground/40 hover:text-foreground",
-                disabled && "opacity-40 cursor-not-allowed hover:border-border hover:text-muted-foreground active:scale-100",
-                className
-            )}
-        >
-            {children}
-            {count !== undefined && (
-                <span className={cn("tabular-nums", active ? "opacity-80" : "opacity-50")}>
-                    {count}
-                </span>
-            )}
-        </button>
-    );
-}
-
-// Cluster order is MOODS order, so "Any" sits at the hub.
 const MOOD_ICONS = {
     any: Shuffle,
     editorial: Newspaper,
@@ -52,7 +27,8 @@ const MOOD_ICONS = {
     luxury: Gem,
     retro: Radio,
 };
-const MOOD_OPTIONS = MOODS.map(m => ({ ...m, mark: MOOD_MARKS[m.id], icon: MOOD_ICONS[m.id] }));
+const MOOD_OPTIONS = MOODS.map(m => ({ id: m.id, label: m.label, Icon: MOOD_ICONS[m.id] }));
+const VIEW_OPTIONS = TABS.map(t => ({ id: t.id, label: t.label, Icon: t.icon }));
 
 const MOOD_BLURBS = {
     any: 'Anything goes — contrasting pairs from well-loved families.',
@@ -63,17 +39,13 @@ const MOOD_BLURBS = {
     retro: 'Slabs and display faces with some character.',
 };
 
-function Section({ icon: Icon, title, aside, children }) {
+/** A titled group of dial rows, with its current choice spelled out on the right. */
+function Group({ title, value, className, children }) {
     return (
-        <div className="flex flex-col mb-5 last:mb-0">
-            <div className="flex items-center justify-between mb-3 pl-1">
-                <div className="flex items-center gap-2">
-                    <Icon size={12} className="text-muted-foreground" />
-                    <span className="text-[12px] font-medium text-muted-foreground">
-                        {title}
-                    </span>
-                </div>
-                {aside}
+        <div className={cn("flex flex-col gap-1.5", className)}>
+            <div className="flex items-baseline justify-between gap-3 px-0.5">
+                <h3 className="text-[12px] font-medium text-foreground">{title}</h3>
+                {value && <span className="text-[11.5px] text-muted-foreground">{value}</span>}
             </div>
             {children}
         </div>
@@ -81,10 +53,10 @@ function Section({ icon: Icon, title, aside, children }) {
 }
 
 /**
- * The dock along the bottom: Typeface, New Pair and Studio. Typeface opens a
- * panel for what applies to the whole page — the view, New
- * Pair's mood and which fonts it draws from. The heading's and subtext's
- * own settings live in TypeEditor.
+ * The dock along the bottom: Filters, New Pair and Studio. Filters opens a
+ * panel for what New Pair and the font list draw from — mood, category,
+ * weight, italics and your own files — in the same dial controls as the
+ * type editor. On phones the views are in there too.
  */
 export default function TypeDock({
     makeRoom,
@@ -132,7 +104,7 @@ export default function TypeDock({
         }
     };
 
-    const hasFilters = selectedCategories.length > 0 || selectedWeights.length > 0 || requireItalic;
+    const filterCount = selectedCategories.length + selectedWeights.length + (requireItalic ? 1 : 0);
     const clearFilters = () => {
         setSelectedCategories([]);
         setSelectedWeights([]);
@@ -207,7 +179,7 @@ export default function TypeDock({
     };
 
 
-    // Click outside the dock closes the Tune drawer. Radix Popover renders
+    // Click outside the dock closes the panel. Radix Popover renders
     // its content in a portal on document.body, not inside dockRef's DOM
     // subtree — so picking a font from the search results (a portaled
     // popover) looked like an outside click and slammed the whole drawer
@@ -283,9 +255,8 @@ export default function TypeDock({
             ref={dockRef}
             className={cn("fixed inset-x-0 bottom-0 z-40 flex flex-col items-center gap-3 px-3 sm:px-4 pb-[calc(env(safe-area-inset-bottom)+20px)] lg:pb-7 pointer-events-none", ROOM, makeRoom && MAKE_ROOM)}
         >
-            {/* The Typeface panel: view, mood and filters. Each
-                line's own settings are in the editor beside the type. It grows up out of the dock and is
-                gone otherwise, so the type is all you see. */}
+            {/* The panel grows up out of the dock and is gone otherwise, so the
+                type is all you see. */}
             <div
                 className={cn(
                     "pointer-events-auto w-full max-w-[560px] grid transition-[grid-template-rows] duration-500 ease-[cubic-bezier(0.16,1,0.3,1)] motion-reduce:transition-none",
@@ -295,7 +266,7 @@ export default function TypeDock({
                 <div className={cn("overflow-hidden rounded-[28px]", isTuneOpen && "bg-card border border-border shadow-[0_24px_60px_-20px_rgb(0_0_0/0.25)]")}>
                     <div
                         ref={tuneContentRef}
-                        className="max-h-[min(62vh,560px)] overflow-y-auto scrollbar-hide p-4 sm:p-5"
+                        className="max-h-[min(66vh,600px)] overflow-y-auto scrollbar-hide p-4 sm:p-5"
                         {...(isTuneOpen ? {} : { inert: true, 'aria-hidden': 'true' })}
                         /* A font file can be dropped anywhere in this panel,
                            not just on the upload row — the row is the
@@ -308,151 +279,103 @@ export default function TypeDock({
                             handleFontFile(e.dataTransfer.files?.[0]);
                         }}
                     >
-                        <div className="flex items-center justify-between mb-4">
-                            <span className="text-[14px] font-semibold text-foreground">Typeface</span>
+                        <div className="flex items-center gap-2 mb-4">
+                            <span className="text-[14px] font-semibold text-foreground">Filters</span>
+                            <span className="text-[11px] font-medium text-muted-foreground bg-muted px-2 py-0.5 rounded-full tabular-nums">{filteredList.length.toLocaleString()} fonts</span>
+                            {filterCount > 0 && (
+                                <button onClick={clearFilters} className="h-7 px-2 rounded-full text-[11.5px] font-medium text-muted-foreground hover:text-foreground hover:bg-muted transition-colors flex items-center gap-1">
+                                    <XCircle size={12} /> Clear
+                                </button>
+                            )}
                             <button
                                 onClick={() => setIsTuneOpen(false)}
-                                aria-label="Close typeface panel"
-                                className="w-8 h-8 rounded-full flex items-center justify-center text-muted-foreground hover:bg-muted hover:text-foreground transition-colors"
+                                aria-label="Close filters"
+                                className="ml-auto w-8 h-8 rounded-full flex items-center justify-center text-muted-foreground hover:bg-muted hover:text-foreground transition-colors"
                             >
                                 <X size={16} />
                             </button>
                         </div>
 
-                        {/* On desktop the views have their own rail down the left edge. */}
-                        <div className="lg:hidden mb-5">
-                        <Section icon={Eye} title="View">
-                            <div role="radiogroup" aria-label="Preview mode" className="grid grid-cols-4 gap-1.5">
-                                {TABS.map((t, i) => {
-                                    const Icon = t.icon;
-                                    const on = t.id === activeTab;
-                                    return (
-                                        <button
-                                            key={t.id}
-                                            role="radio"
-                                            aria-checked={on}
-                                            onClick={() => setActiveTab(t.id)}
-                                            title={`${t.label} (${i + 1})`}
-                                            className={cn(
-                                                "h-[54px] rounded-2xl border flex flex-col items-center justify-center gap-1 text-[11.5px] font-medium transition-colors",
-                                                on ? "bg-foreground text-background border-foreground" : "bg-background text-foreground/80 border-border hover:border-foreground/30 hover:text-foreground"
-                                            )}
-                                        >
-                                            <Icon size={15} />
-                                            {t.label}
-                                        </button>
-                                    );
-                                })}
+                        <div className="flex flex-col gap-4">
+                            {/* On desktop the views have their own rail down the left edge. */}
+                            <Group title="View" value={TABS.find(t => t.id === activeTab)?.label} className="lg:hidden">
+                                <DialSegmented name="Preview mode" options={VIEW_OPTIONS} value={activeTab} onChange={setActiveTab} />
+                            </Group>
+
+                            <Group title="New Pair mood" value={<span className="sm:hidden">{MOODS.find(m => m.id === mood)?.label}</span>}>
+                                <DialSegmented name="New Pair mood" withNames options={MOOD_OPTIONS} value={mood} onChange={setMood} />
+                                <p className="text-[11.5px] leading-snug text-muted-foreground px-0.5 pt-0.5">{MOOD_BLURBS[mood]}</p>
+                                {pairReason && <p className="text-[11.5px] leading-snug text-muted-foreground px-0.5"><span className="text-foreground">This pair:</span> {pairReason}</p>}
+                            </Group>
+
+                            <Group title="Category">
+                                <div className="grid grid-cols-2 sm:grid-cols-6 gap-1.5">
+                                    {CATEGORIES.map((cat, i) => {
+                                        const on = selectedCategories.includes(cat);
+                                        return (
+                                            <DialSwitch
+                                                key={cat} label={cat} on={on} count={categoryCounts[cat]}
+                                                disabled={!on && categoryCounts[cat] === 0}
+                                                onToggle={() => toggle(selectedCategories, setSelectedCategories)(cat)}
+                                                // Three across, then two; on phones pairs, then one full row.
+                                                className={cn(i < 3 ? 'sm:col-span-2' : 'sm:col-span-3', i === 4 && 'max-sm:col-span-2')}
+                                            />
+                                        );
+                                    })}
+                                </div>
+                            </Group>
+
+                            <Group title="Weight & style">
+                                <div className="grid grid-cols-2 gap-1.5">
+                                    {WEIGHT_GROUPS.map(w => {
+                                        const on = selectedWeights.includes(w.label);
+                                        return (
+                                            <DialSwitch
+                                                key={w.label} label={w.label} on={on} count={weightCounts[w.label]}
+                                                disabled={!on && weightCounts[w.label] === 0}
+                                                onToggle={() => toggle(selectedWeights, setSelectedWeights)(w.label)}
+                                            />
+                                        );
+                                    })}
+                                    <DialSwitch label="Italic" on={requireItalic} count={italicCount} disabled={!requireItalic && italicCount === 0} onToggle={() => setRequireItalic(!requireItalic)} />
+                                </div>
+                                {filteredList.length === 0 && <p className="text-[11.5px] text-muted-foreground px-0.5 pt-0.5">No fonts match all of these. Turn one off, or clear them.</p>}
+                            </Group>
+
+                            <div>
+                                <button
+                                    type="button"
+                                    onClick={() => fontFileRef.current?.click()}
+                                    disabled={fontUploading}
+                                    className={cn(ROW, FOCUS, "w-full px-3 flex items-center gap-2 transition-colors", fontDragOver ? "bg-foreground text-background" : "text-foreground/70 hover:text-foreground hover:bg-foreground/10")}
+                                >
+                                    <Upload size={13} className="shrink-0" />
+                                    {fontUploading ? 'Loading font…' : fontDragOver ? 'Drop to load' : 'Upload your own font'}
+                                    <span className={cn("ml-auto text-[11px] font-normal opacity-60 max-sm:hidden", fontDragOver && "hidden")}>or drop it here</span>
+                                </button>
+                                <input ref={fontFileRef} type="file" accept=".ttf,.otf,.woff,.woff2" className="hidden" onChange={(e) => handleFontFile(e.target.files?.[0])} />
+                                {fontUploadError && <p role="alert" className="text-[11px] text-destructive px-1 pt-1.5">{fontUploadError}</p>}
                             </div>
-                        </Section>
                         </div>
-
-                        <Section icon={Wand2} title="New Pair mood">
-                            <div data-stroke="on" className="flex items-center gap-2 pr-4 bg-background rounded-2xl border">
-                                <MagneticSelect options={MOOD_OPTIONS} value={mood} onChange={setMood} label="Generate mood" />
-                                <div className="min-w-0 flex-1">
-                                    <div className="text-[15px] font-semibold text-foreground">{MOODS.find(m => m.id === mood)?.label}</div>
-                                    <p className="text-[11px] leading-snug text-muted-foreground mt-1">{MOOD_BLURBS[mood]}</p>
-                                </div>
-                            </div>
-                            {pairReason && <p className="text-[11.5px] leading-snug text-muted-foreground px-1 mt-2.5">{pairReason}</p>}
-                        </Section>
-
-                        <Section
-                            icon={Filter}
-                            title="Filters"
-                            aside={
-                                <div className="flex items-center gap-3">
-                                    {hasFilters && (
-                                        <button onClick={clearFilters} className="text-[10px] font-bold text-foreground hover:opacity-70 transition-opacity uppercase tracking-wider flex items-center gap-1">
-                                            <XCircle size={10} strokeWidth={2.5} /> Clear
-                                        </button>
-                                    )}
-                                    <span className="text-[10px] font-bold text-muted-foreground bg-muted px-2 py-0.5 rounded-full tabular-nums">{filteredList.length}</span>
-                                </div>
-                            }
-                        >
-                            <div className="flex flex-col gap-4 p-4 bg-background rounded-2xl border">
-                                <div className="flex flex-col gap-1.5">
-                                    <button
-                                        type="button"
-                                        onClick={() => fontFileRef.current?.click()}
-                                        disabled={fontUploading}
-                                        className={cn(
-                                            "flex items-center gap-2 w-full px-3 py-2.5 rounded-xl border border-dashed text-[11px] font-medium transition-colors",
-                                            fontDragOver ? "border-foreground bg-muted text-foreground" : "border-border text-muted-foreground hover:border-foreground/40 hover:text-foreground"
-                                        )}
-                                    >
-                                        <Upload size={13} className="shrink-0" />
-                                        {fontUploading ? 'Loading font…' : fontDragOver ? 'Drop to load' : 'Upload your own font — click or drop anywhere here'}
-                                    </button>
-                                    <input ref={fontFileRef} type="file" accept=".ttf,.otf,.woff,.woff2" className="hidden" onChange={(e) => handleFontFile(e.target.files?.[0])} />
-                                    {fontUploadError && <span className="text-[10px] text-destructive px-1">{fontUploadError}</span>}
-                                </div>
-
-                                <div className="h-px bg-border/60 w-full" />
-
-                                <div className="flex flex-col gap-3">
-                                    <span className="text-[11px] font-medium text-foreground">Category</span>
-                                    <div className="flex flex-wrap gap-2">
-                                        {CATEGORIES.map(cat => {
-                                            const active = selectedCategories.includes(cat);
-                                            return (
-                                                <Pill key={cat} active={active} disabled={!active && categoryCounts[cat] === 0} count={categoryCounts[cat]} onClick={() => toggle(selectedCategories, setSelectedCategories)(cat)}>
-                                                    {cat}
-                                                </Pill>
-                                            );
-                                        })}
-                                    </div>
-                                </div>
-
-                                <div className="h-px bg-border/60 w-full" />
-
-                                <div className="flex flex-col gap-3">
-                                    <span className="text-[11px] font-medium text-foreground">Weight & Style</span>
-                                    <div className="flex flex-wrap gap-2">
-                                        {WEIGHT_GROUPS.map(w => {
-                                            const active = selectedWeights.includes(w.label);
-                                            return (
-                                                <Pill key={w.label} active={active} disabled={!active && weightCounts[w.label] === 0} count={weightCounts[w.label]} onClick={() => toggle(selectedWeights, setSelectedWeights)(w.label)}>
-                                                    {w.label}
-                                                </Pill>
-                                            );
-                                        })}
-                                        <Pill active={requireItalic} disabled={!requireItalic && italicCount === 0} count={italicCount} onClick={() => setRequireItalic(!requireItalic)} className="italic">
-                                            Italic
-                                        </Pill>
-                                    </div>
-                                </div>
-
-                                {filteredList.length === 0 && (
-                                    <div className="flex items-center justify-between gap-2 px-3 py-2 rounded-xl bg-muted/60 text-[11px] text-muted-foreground">
-                                        <span>No fonts match these filters.</span>
-                                        <button onClick={clearFilters} className="font-semibold text-foreground hover:opacity-70 transition-opacity shrink-0">Clear</button>
-                                    </div>
-                                )}
-                            </div>
-                        </Section>
                     </div>
                 </div>
             </div>
 
-            {/* The dock: two pills, as in the brief — Typeface opens the
-                panel above, New Pair rolls a new pairing — and the studio. */}
+            {/* The dock itself. */}
             <div data-bar className="pointer-events-auto flex items-center gap-2">
                 <button
                     onClick={() => setIsTuneOpen(v => !v)}
                     aria-expanded={isTuneOpen}
-                    aria-label="Typeface — mood and filters"
+                    aria-label={filterCount ? `Filters — ${filterCount} on, ${filteredList.length.toLocaleString()} fonts` : 'Filters'}
                     className={cn(
                         "h-10 pl-1 pr-4 rounded-full flex items-center gap-2 border transition-all active:scale-95",
                         isTuneOpen ? "bg-foreground text-background border-foreground" : "bg-card text-foreground border-border hover:border-foreground/30"
                     )}
                 >
-                    <span className={cn("w-8 h-8 rounded-full flex items-center justify-center", isTuneOpen ? "bg-background text-foreground" : "bg-foreground text-background")}>
-                        <SlidersHorizontal size={14} />
+                    <span className={cn("w-8 h-8 rounded-full flex items-center justify-center text-[13px] font-semibold tabular-nums", isTuneOpen ? "bg-background text-foreground" : "bg-foreground text-background")}>
+                        {filterCount || <Filter size={14} />}
                     </span>
-                    <span className="text-[13.5px] font-semibold">Typeface</span>
+                    <span className="text-[13.5px] font-semibold">Filters</span>
                 </button>
 
                 <button
