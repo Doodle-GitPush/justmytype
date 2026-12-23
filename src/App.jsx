@@ -729,6 +729,7 @@ ${rule('.body', secondaryFont, secondaryControls, bodyLineHeight)}`;
         )}
 
         <TypeDock
+          makeRoom={!!editing}
           sampleText={sampleText} setSampleText={setSampleText}
           leadText={leadText} setLeadText={setLeadText}
           primaryFont={primaryFont} setPrimaryFont={setPrimaryFont}

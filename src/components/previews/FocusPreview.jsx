@@ -4,7 +4,7 @@ import { cn } from '@/lib/utils';
 import { gsap, useGSAP, EASE, DUR, prefersReducedMotion } from '@/lib/gsap';
 import { SAMPLE } from '../../data/content';
 import { stack, fxStyle, textStyle } from '../../lib/typeStyles';
-import { captureLines, endGlide, glideFrom } from '../../lib/glideLines';
+import { captureLines, endGlide, glideBoxesFrom, glideFrom, MAKE_ROOM, ROOM } from '../../lib/glideLines';
 
 // Primary's default Size control value — the scale below is relative to
 // this, so leaving the slider untouched reproduces the old fixed clamps.
@@ -118,16 +118,23 @@ export default function FocusPreview({ primaryFont, secondaryFont, pControls, sC
   };
   // The lines' places just before an alignment change, for them to glide from.
   const glideRef = useRef(null);
+  const labelsRef = useRef(null);
   const chooseAlign = (a) => {
     if (a === align) return;
     if (!prefersReducedMotion()) {
-      glideRef.current = [wordRef.current, subRef.current].filter(Boolean).map((el) => [el, captureLines(el)]);
+      glideRef.current = {
+        labels: [...labelsRef.current.children].map((el) => el.getBoundingClientRect().left),
+        lines: [wordRef.current, subRef.current].filter(Boolean).map((el) => [el, captureLines(el)]),
+      };
     }
     setAlign(a);
   };
   useLayoutEffect(() => {
-    glideRef.current?.forEach(([el, before]) => glideFrom(el, before));
+    const from = glideRef.current;
+    if (!from) return;
     glideRef.current = null;
+    glideBoxesFrom([...labelsRef.current.children], from.labels);
+    from.lines.forEach(([el, before]) => glideFrom(el, before));
   }, [align]);
   useLayoutEffect(() => {
     const els = [wordRef.current, subRef.current];
@@ -231,10 +238,18 @@ export default function FocusPreview({ primaryFont, secondaryFont, pControls, sC
       {/* The block hangs from a fixed point near the middle of the page,
           so the labels on top never move: a longer headline or a new pair
           grows the type downward instead of pushing them up. */}
-      <div className={cn('w-full max-w-[640px] flex flex-col', items)} style={{ textAlign: align }}>
-        {/* Which face is which — centred over the type, the two halves
-            meeting at the centre line whatever the alignment. */}
-        <div className="w-full grid grid-cols-2 gap-4 sm:gap-12 mb-7 sm:mb-9 text-[12px] sm:text-[12.5px] whitespace-nowrap">
+      <div className={cn('w-full max-w-[640px] flex flex-col', items, ROOM, editTarget && MAKE_ROOM)} style={{ textAlign: align }}>
+        {/* Which face is which, lined up with the type: against its left or
+            right edge, or as two halves meeting at the centre line. */}
+        <div
+          ref={labelsRef}
+          className={cn(
+            'w-full grid gap-4 sm:gap-12 mb-7 sm:mb-9 text-[12px] sm:text-[12.5px] whitespace-nowrap',
+            align === 'center' ? 'grid-cols-2' : 'grid-cols-[minmax(0,auto)_minmax(0,auto)]',
+            align === 'left' && 'justify-start',
+            align === 'right' && 'justify-end'
+          )}
+        >
           <PairLabel role="Heading" side="left" font={shown.primaryFont} locked={primaryLocked} onToggle={() => setPrimaryLocked((v) => !v)} />
           <PairLabel role="Subtext" side="right" font={shown.secondaryFont} locked={secondaryLocked} onToggle={() => setSecondaryLocked((v) => !v)} />
         </div>

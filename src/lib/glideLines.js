@@ -10,6 +10,24 @@ import { gsap, DUR } from './gsap';
  */
 const running = new WeakMap();
 
+const GLIDE = { duration: DUR.base, ease: 'power3.inOut', stagger: 0.035 };
+
+/**
+ * Making room for the type editor on desktop: everything centred moves left
+ * by half of what it covers (288px plus its 32px margin), so it's centred
+ * in the space that's left. On phones the editor is a bottom sheet.
+ */
+export const ROOM = 'motion-safe:transition-[translate] duration-500 ease-[cubic-bezier(0.65,0,0.35,1)]';
+export const MAKE_ROOM = 'lg:-translate-x-[160px]';
+
+/** The same glide for whole elements: move each from the left edge it had. */
+export const glideBoxesFrom = (els, lefts) => {
+  gsap.killTweensOf(els, 'x');
+  gsap.set(els, { x: 0 });
+  const now = els.map((el) => el.getBoundingClientRect().left);
+  gsap.fromTo(els, { x: (i) => lefts[i] - now[i] }, { x: 0, ...GLIDE, clearProps: 'transform' });
+};
+
 /** Every painted line of `el`: its words, left edge and top. */
 const readLines = (el) => {
   const minDrop = (parseFloat(getComputedStyle(el).lineHeight) || 16) * 0.5;
@@ -73,7 +91,7 @@ export const glideFrom = (el, before) => {
   const tween = gsap.fromTo(
     spans,
     { x: (i) => before[i].left - after[i].left },
-    { x: 0, duration: DUR.base, ease: 'power3.inOut', stagger: 0.035, onComplete: end }
+    { x: 0, ...GLIDE, onComplete: end }
   );
   running.set(el, { tween, spans, nodes, end });
   el.addEventListener('focus', end);

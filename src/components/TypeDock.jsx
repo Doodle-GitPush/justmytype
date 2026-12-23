@@ -15,6 +15,7 @@ import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover
 import { FONT_METADATA, loadCustomFont } from '../data/fonts';
 import { gsap, useGSAP, EASE, DUR, prefersReducedMotion } from '@/lib/gsap';
 import { cn } from "@/lib/utils";
+import { MAKE_ROOM, ROOM } from '../lib/glideLines';
 
 const CATEGORIES = ['Sans Serif', 'Serif', 'Display', 'Handwriting', 'Monospace'];
 const WEIGHT_GROUPS = [
@@ -131,6 +132,7 @@ function Section({ icon: Icon, title, aside, children }) {
  * default so the type stays the thing you're looking at.
  */
 export default function TypeDock({
+    makeRoom,
     sampleText, setSampleText,
     leadText, setLeadText,
     primaryFont, setPrimaryFont,
@@ -332,7 +334,7 @@ export default function TypeDock({
     return (
         <div
             ref={dockRef}
-            className="fixed inset-x-0 bottom-0 z-40 flex flex-col items-center gap-3 px-3 sm:px-4 pb-[calc(env(safe-area-inset-bottom)+20px)] lg:pb-7 pointer-events-none"
+            className={cn("fixed inset-x-0 bottom-0 z-40 flex flex-col items-center gap-3 px-3 sm:px-4 pb-[calc(env(safe-area-inset-bottom)+20px)] lg:pb-7 pointer-events-none", ROOM, makeRoom && MAKE_ROOM)}
         >
             {/* The Typeface panel: the pair, your text, mood, filters and
                 each face's settings. It grows up out of the dock and is
