@@ -263,6 +263,10 @@ export default function App() {
     return () => document.removeEventListener('mousedown', handler);
   }, [infoMenuOpen]);
 
+  // Whatever set the pair — first visit, a shared link, a pick, New Pair —
+  // both faces get fetched.
+  useEffect(() => { loadFont(primaryFont); loadFont(secondaryFont); }, [primaryFont, secondaryFont]);
+
   const generateRandomPair = useCallback(() => {
     if (primaryLocked && secondaryLocked) return;
 
@@ -732,14 +736,8 @@ ${rule('.body', secondaryFont, secondaryControls, bodyLineHeight)}`;
           makeRoom={!!editing}
           sampleText={sampleText} setSampleText={setSampleText}
           leadText={leadText} setLeadText={setLeadText}
-          primaryFont={primaryFont} setPrimaryFont={setPrimaryFont}
-          secondaryFont={secondaryFont} setSecondaryFont={setSecondaryFont}
-          pControls={primaryControls} setPControls={setPrimaryControls}
-          sControls={secondaryControls} setSControls={setSecondaryControls}
-          primaryLocked={primaryLocked} setPrimaryLocked={setPrimaryLocked}
-          secondaryLocked={secondaryLocked} setSecondaryLocked={setSecondaryLocked}
+          setPrimaryFont={setPrimaryFont} setPControls={setPrimaryControls}
           fontList={FONTS}
-          bodyLineHeight={bodyLineHeight} setBodyLineHeight={setBodyLineHeight}
           onFilteredListChange={setFilteredFonts}
           isTuneOpen={isTuneOpen} setIsTuneOpen={(v) => { setEditTarget(null); setIsTuneOpen(v); }}
           generateRandomPair={generateRandomPair}
@@ -767,6 +765,7 @@ ${rule('.body', secondaryFont, secondaryControls, bodyLineHeight)}`;
 
         <TypeEditor
           target={editing} setTarget={setEditTarget}
+          fontList={filteredFonts}
           heading={{
             font: primaryFont, setFont: setPrimaryFont,
             controls: primaryControls, setControls: setPrimaryControls,

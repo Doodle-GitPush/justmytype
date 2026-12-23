@@ -1,5 +1,5 @@
-import { useState, useMemo, useEffect, useRef, useLayoutEffect } from 'react';
-import { X, Filter, XCircle, Lock, Unlock, Upload, Wand2, Shuffle, Newspaper, Terminal, Smile, Gem, Radio, Type, Eye, RotateCcw } from 'lucide-react';
+import { useState, useMemo, useEffect, useRef } from 'react';
+import { X, Filter, XCircle, Upload, Wand2, Shuffle, Newspaper, Terminal, Smile, Gem, Radio, Type, Eye, RotateCcw } from 'lucide-react';
 import { TABS } from '../data/constants';
 import { SAMPLE } from '../data/content';
 import StudioLauncher from './StudioLauncher';
@@ -7,11 +7,6 @@ import { MOODS } from '../lib/pairing';
 import MagneticSelect from './MagneticSelect';
 import { MOOD_MARKS } from '../data/moodMarks';
 import { track } from '../lib/achievements';
-import FontSection from './FontSection';
-import FontControls from './FontControls';
-import { stack, CONTROL_DEFAULTS } from '../lib/typeStyles';
-import { Accordion, AccordionItem, AccordionTrigger, AccordionContent } from "@/components/ui/accordion";
-import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
 import { FONT_METADATA, loadCustomFont } from '../data/fonts';
 import { gsap, useGSAP, EASE, DUR, prefersReducedMotion } from '@/lib/gsap';
 import { cn } from "@/lib/utils";
@@ -46,43 +41,6 @@ function Pill({ active, onClick, children, count, disabled, className }) {
                 </span>
             )}
         </button>
-    );
-}
-
-/**
- * One face of the pair, in the Typeface panel: which role it plays, its
- * name, and a lock that keeps it when New Pair rolls the other.
- */
-function PairRow({ role, font, isLocked, onToggleLock }) {
-    const nameRef = useRef(null);
-    const prevFont = useRef(font);
-
-    useLayoutEffect(() => {
-        if (font === prevFont.current) return;
-        prevFont.current = font;
-        if (!nameRef.current || prefersReducedMotion()) return;
-        gsap.fromTo(nameRef.current, { opacity: 0, y: 6 }, { opacity: 1, y: 0, duration: DUR.base, ease: EASE.out, overwrite: 'auto' });
-    }, [font]);
-
-    return (
-        <div className="flex-1 min-w-0 flex items-center gap-2 h-12 pl-4 pr-1.5 rounded-2xl bg-card border border-border">
-            <div className="flex-1 min-w-0 leading-tight">
-                <div className="text-[11px] text-muted-foreground">{role}</div>
-                <div ref={nameRef} className="text-[14px] text-foreground truncate" style={{ fontFamily: stack(font) }}>{font}</div>
-            </div>
-            <button
-                onClick={onToggleLock}
-                aria-pressed={isLocked}
-                aria-label={`${isLocked ? 'Unlock' : 'Lock'} ${font}`}
-                title={isLocked ? 'Locked — New Pair keeps it' : 'Lock — New Pair keeps it'}
-                className={cn(
-                    "shrink-0 w-9 h-9 rounded-full flex items-center justify-center transition-colors",
-                    isLocked ? "bg-foreground text-background" : "text-muted-foreground hover:bg-muted hover:text-foreground"
-                )}
-            >
-                {isLocked ? <Lock size={14} /> : <Unlock size={14} />}
-            </button>
-        </div>
     );
 }
 
@@ -124,25 +82,17 @@ function Section({ icon: Icon, title, aside, children }) {
 }
 
 /**
- * The app's one bottom-anchored control surface: a chat-style input whose
- * text becomes the specimen's dummy text (bound live, no submit step), plus
- * a "Tune" drawer that absorbs everything the old left sidebar held —
- * category/weight/italic filters, line height, and the per-font search +
- * size/weight/leading/tracking controls. Nothing lost, just tucked away by
- * default so the type stays the thing you're looking at.
+ * The dock along the bottom: Typeface, New Pair and Studio. Typeface opens a
+ * panel for what applies to the whole page — the view, your text, New
+ * Pair's mood and which fonts it draws from. The heading's and subtext's
+ * own settings live in TypeEditor.
  */
 export default function TypeDock({
     makeRoom,
     sampleText, setSampleText,
     leadText, setLeadText,
-    primaryFont, setPrimaryFont,
-    secondaryFont, setSecondaryFont,
-    pControls, setPControls,
-    sControls, setSControls,
-    primaryLocked, setPrimaryLocked,
-    secondaryLocked, setSecondaryLocked,
+    setPrimaryFont, setPControls,
     fontList,
-    bodyLineHeight, setBodyLineHeight,
     onFilteredListChange,
     isTuneOpen, setIsTuneOpen,
     generateRandomPair,
@@ -176,6 +126,8 @@ export default function TypeDock({
         try {
             const family = await loadCustomFont(file);
             setPrimaryFont(family);
+            // An uploaded file is one weight; anything else would be faked.
+            setPControls(c => ({ ...c, weight: 400 }));
             track('upload');
             onFontAdded?.(family);
         } catch (err) {
@@ -336,8 +288,8 @@ export default function TypeDock({
             ref={dockRef}
             className={cn("fixed inset-x-0 bottom-0 z-40 flex flex-col items-center gap-3 px-3 sm:px-4 pb-[calc(env(safe-area-inset-bottom)+20px)] lg:pb-7 pointer-events-none", ROOM, makeRoom && MAKE_ROOM)}
         >
-            {/* The Typeface panel: the pair, your text, mood, filters and
-                each face's settings. It grows up out of the dock and is
+            {/* The Typeface panel: view, your text, mood and filters. Each
+                line's own settings are in the editor beside the type. It grows up out of the dock and is
                 gone otherwise, so the type is all you see. */}
             <div
                 className={cn(
@@ -371,12 +323,6 @@ export default function TypeDock({
                                 <X size={16} />
                             </button>
                         </div>
-
-                        <div className="flex gap-2 mb-2">
-                            <PairRow role="Heading" font={primaryFont} isLocked={primaryLocked} onToggleLock={() => setPrimaryLocked(!primaryLocked)} />
-                            <PairRow role="Subtext" font={secondaryFont} isLocked={secondaryLocked} onToggleLock={() => setSecondaryLocked(!secondaryLocked)} />
-                        </div>
-                        <p className="text-[11.5px] text-muted-foreground px-1 mb-5 min-h-[1em]">{pairReason}</p>
 
                         <Section icon={Eye} title="View">
                             <div role="radiogroup" aria-label="Preview mode" className="grid grid-cols-4 gap-1.5">
@@ -445,6 +391,7 @@ export default function TypeDock({
                                     <p className="text-[11px] leading-snug text-muted-foreground mt-1">{MOOD_BLURBS[mood]}</p>
                                 </div>
                             </div>
+                            {pairReason && <p className="text-[11.5px] leading-snug text-muted-foreground px-1 mt-2.5">{pairReason}</p>}
                         </Section>
 
                         <Section
@@ -522,42 +469,6 @@ export default function TypeDock({
                                 )}
                             </div>
                         </Section>
-
-                        <Accordion type="multiple" defaultValue={["primary"]} className="w-full">
-                            {[
-                                {
-                                    value: 'primary', label: 'Heading', font: primaryFont, setFont: setPrimaryFont,
-                                    controls: pControls, setControls: setPControls, locked: primaryLocked,
-                                    lhValue: pControls.lh, setLh: (v) => setPControls({ ...pControls, lh: v }),
-                                },
-                                {
-                                    value: 'secondary', label: 'Subtext', font: secondaryFont, setFont: setSecondaryFont,
-                                    controls: sControls, setControls: setSControls, locked: secondaryLocked,
-                                    lhValue: bodyLineHeight, setLh: setBodyLineHeight,
-                                },
-                            ].map((item) => (
-                                <AccordionItem key={item.value} value={item.value} className="border-b-0 mb-3 last:mb-0">
-                                    <AccordionTrigger className="w-full py-3 px-4 bg-background border rounded-2xl data-[state=open]:rounded-b-none data-[state=open]:border-b-0 hover:no-underline font-medium text-[11px] text-muted-foreground transition-all focus:ring-0">
-                                        <div className="flex flex-col items-start text-left gap-0.5 min-w-0">
-                                            <span>{item.label}{item.locked && ' · Locked'}</span>
-                                            <span className="text-[15px] font-medium text-foreground truncate max-w-[300px]" style={{ fontFamily: stack(item.font) }}>{item.font}</span>
-                                        </div>
-                                    </AccordionTrigger>
-                                    <AccordionContent className="pt-5 px-4 pb-5 border border-t-0 rounded-b-2xl bg-background">
-                                        <FontSection
-                                            font={item.font}
-                                            setFont={item.setFont}
-                                            controls={item.controls}
-                                            setControls={item.setControls}
-                                            lhValue={item.lhValue}
-                                            setLh={item.setLh}
-                                            fontList={filteredList}
-                                            sizeBase={item.value === 'primary' ? CONTROL_DEFAULTS.heading.size : undefined}
-                                        />
-                                    </AccordionContent>
-                                </AccordionItem>
-                            ))}
-                        </Accordion>
                     </div>
                 </div>
             </div>
@@ -568,7 +479,7 @@ export default function TypeDock({
                 <button
                     onClick={() => setIsTuneOpen(v => !v)}
                     aria-expanded={isTuneOpen}
-                    aria-label={`Typeface — view (${view.label}), the pair, filters and settings`}
+                    aria-label={`Typeface — view (${view.label}), your text, mood and filters`}
                     className={cn(
                         "h-10 pl-1 pr-4 rounded-full flex items-center gap-2 border transition-all active:scale-95",
                         isTuneOpen ? "bg-foreground text-background border-foreground" : "bg-card text-foreground border-border hover:border-foreground/30"

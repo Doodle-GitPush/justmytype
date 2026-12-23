@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useRef, useState } from 'react';
+import { useEffect, useMemo, useRef } from 'react';
 import { CaseLower, CaseSensitive, CaseUpper, Italic, Minus, RotateCcw, Strikethrough, Underline } from 'lucide-react';
 import { FONT_METADATA } from '../data/fonts';
 import { axesFor, axisName, weightRangeFor, OT_FEATURES, featureEnabled } from '../lib/typeStyles';
@@ -8,7 +8,6 @@ import DialSegmented from './dial/DialSegmented';
 import DialSlider from './dial/DialSlider';
 import DialSwitch from './dial/DialSwitch';
 import DialToggles from './dial/DialToggles';
-import { cn } from "@/lib/utils";
 
 // How the OpenType toggles are grouped in the panel.
 const FEATURE_GROUPS = [
@@ -68,12 +67,11 @@ const axisStep = (a) => {
  * (which exists in state but is silently overridden everywhere it paints),
  * so the caller has to say explicitly which value/setter is the real one.
  *
- * `stacked` lays every section out at once instead of in tabs, for the
- * editor beside the type, which has the height for it. `sizeBase` shows
+ * `sizeBase` shows
  * Size as a percentage of that value: the headline scales with the screen,
  * so a pixel figure there would name a size nobody is looking at.
  */
-export default function FontControls({ font, controls, setControls, lhValue, setLh, stacked = false, sizeBase }) {
+export default function FontControls({ font, controls, setControls, lhValue, setLh, sizeBase }) {
     const set = (patch) => setControls({ ...controls, ...patch });
     const meta = useMemo(() => FONT_METADATA.find(m => m.family === font), [font]);
 
@@ -114,25 +112,11 @@ export default function FontControls({ font, controls, setControls, lhValue, set
 
     const changedFeatures = OT_FEATURES.filter(f => featureEnabled(controls.features, f.tag) !== !!f.on).length;
 
-    const [tab, setTab] = useState('basics');
     const changedAxes = axes.filter(a => controls.axes?.[a.tag] !== undefined && controls.axes[a.tag] !== a.def).length;
-    const tabs = [
-        { id: 'basics', label: 'Basics' },
-        ...(axes.length ? [{ id: 'axes', label: 'Axes', badge: changedAxes }] : []),
-        { id: 'features', label: 'OpenType', badge: changedFeatures },
-    ];
-    // A font without axes can't stay on the Axes tab.
-    const current = tabs.some(t => t.id === tab) ? tab : 'basics';
-
-    const showing = (id) => (stacked ? tabs.some(t => t.id === id) : current === id);
-    const heading = (text) => stacked && <h3 className="text-[12px] font-medium text-foreground pt-1">{text}</h3>;
+    const heading = (text) => <h3 className="text-[12px] font-medium text-foreground pt-1">{text}</h3>;
 
     return (
-        <div className={cn("flex flex-col", stacked ? "gap-2.5" : "gap-3")}>
-            {!stacked && <DialSegmented tabs name="Settings" options={tabs} value={current} onChange={setTab} />}
-
-            {showing('basics') && (
-            <>
+        <div className="flex flex-col gap-2.5">
             <div className="flex flex-col gap-1.5">
                 {sizeBase ? (
                     <DialSlider
@@ -166,11 +150,9 @@ export default function FontControls({ font, controls, setControls, lhValue, set
             </div>
             {heading('Appearance')}
             <StyleControls controls={controls} set={set} hasItalic={meta?.hasItalic} />
-            </>
-            )}
 
-            {showing('axes') && heading('Variable axes')}
-            {showing('axes') && (
+            {axes.length > 0 && heading('Variable axes')}
+            {axes.length > 0 && (
                 <div className="flex flex-col gap-1.5">
                     {axes.map(a => {
                         const step = axisStep(a);
@@ -198,8 +180,7 @@ export default function FontControls({ font, controls, setControls, lhValue, set
                 </div>
             )}
 
-            {showing('features') && heading('Kerning & OpenType')}
-            {showing('features') && (
+            {heading('Kerning & OpenType')}
                 <div className="flex flex-col gap-3">
                     {FEATURE_GROUPS.map(g => (
                         <div key={g.title} className="flex flex-col gap-1.5">
@@ -227,7 +208,6 @@ export default function FontControls({ font, controls, setControls, lhValue, set
                         )}
                     </div>
                 </div>
-            )}
         </div>
     );
 }

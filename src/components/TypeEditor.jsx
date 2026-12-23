@@ -40,7 +40,7 @@ const entrance = () => {
   };
 };
 
-function Panel({ target, setTarget, heading, subtext }) {
+function Panel({ target, setTarget, heading, subtext, fontList }) {
   const [motionProps] = useState(entrance);
   const ref = useRef(null);
   const line = target === 'subtext' ? subtext : heading;
@@ -131,7 +131,7 @@ function Panel({ target, setTarget, heading, subtext }) {
           lhValue={line.lh}
           setLh={line.setLh}
           sizeBase={target === 'heading' ? defaults.size : undefined}
-          stacked
+          fontList={fontList}
         />
       </div>
     </motion.section>
