@@ -41,8 +41,16 @@ export function useTypeReveal({
         type,
         mask: animate === 'lines' ? 'lines' : undefined,
         autoSplit: true,
-        onSplit: (self) =>
-          gsap.from(self[animate], { yPercent, opacity: 0, duration, ease, stagger, delay }),
+        onSplit: (self) => {
+          // Each line is masked to its own box, which on tight leading is
+          // shorter than the letters: give tails and accents room, and take
+          // it back outside so the lines stay where they were.
+          self.masks?.forEach((mask, i) => {
+            self.lines[i].style.padding = '0.18em 0.06em 0.28em';
+            mask.style.margin = '-0.18em -0.06em -0.28em';
+          });
+          return gsap.from(self[animate], { yPercent, opacity: 0, duration, ease, stagger, delay });
+        },
       });
 
       return () => split.revert();

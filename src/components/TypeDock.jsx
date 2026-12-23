@@ -393,7 +393,7 @@ export default function TypeDock({
                     onClick={handleGenerate}
                     aria-label="New pair"
                     title="New pair (Space)"
-                    className="h-10 px-5 rounded-full bg-foreground text-background text-[13.5px] font-medium flex items-center transition-all hover:opacity-90 active:scale-95"
+                    className="h-10 px-5 rounded-full bg-foreground text-background ring-1 ring-card text-[13.5px] font-medium flex items-center transition-all hover:opacity-90 active:scale-95"
                 >
                     <span ref={spinRef} className="inline-block">New Pair</span>
                 </button>
