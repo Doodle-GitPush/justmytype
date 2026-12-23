@@ -4,12 +4,12 @@ import { FONTS, loadCustomFont } from '../data/fonts';
 import { loadFont } from '../lib/fontLoader';
 import { stack } from '../lib/typeStyles';
 import { cn } from "@/lib/utils";
-import { Button } from "@/components/ui/button";
 import {
     Command, CommandEmpty, CommandGroup, CommandInput, CommandItem, CommandList,
 } from "@/components/ui/command";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
 import FontControls from './FontControls';
+import { FOCUS, ROW } from './dial/row';
 import { track } from '../lib/achievements';
 
 /** Rendering ~1,900 items at once locks the thread; show a window until they search. */
@@ -53,16 +53,17 @@ export default function FontSection({ font, setFont, controls, setControls, lhVa
         <div className="flex flex-col">
             <Popover open={open} onOpenChange={setOpen}>
                 <PopoverTrigger asChild>
-                    <Button
-                        variant="outline"
+                    <button
+                        type="button"
                         role="combobox"
                         aria-expanded={open}
-                        className="w-full justify-between mb-3 h-10 px-3 font-normal"
-                        style={{ fontFamily: stack(font) }}
+                        aria-label={`Font: ${font}`}
+                        className={cn(ROW, FOCUS, 'group w-full mb-1.5 pl-3 pr-2.5 flex items-center gap-3 transition-colors hover:bg-foreground/10 aria-expanded:bg-foreground/10')}
                     >
-                        <span className="truncate">{font || "Select font…"}</span>
-                        <ChevronsUpDown className="ml-2 h-4 w-4 shrink-0 opacity-50" />
-                    </Button>
+                        <span className="text-foreground/70">Font</span>
+                        <span className="flex-1 min-w-0 truncate text-right text-[14px] font-normal text-foreground" style={{ fontFamily: stack(font) }}>{font || 'Select font…'}</span>
+                        <ChevronsUpDown className="h-3.5 w-3.5 shrink-0 text-foreground/50 group-hover:text-foreground" />
+                    </button>
                 </PopoverTrigger>
                 <PopoverContent
                     className="w-[245px] p-0"

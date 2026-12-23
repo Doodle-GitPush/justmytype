@@ -3,7 +3,11 @@ import { CaseLower, CaseSensitive, CaseUpper, Italic, Minus, RotateCcw, Striketh
 import { FONT_METADATA } from '../data/fonts';
 import { axesFor, axisName, weightRangeFor, OT_FEATURES, featureEnabled } from '../lib/typeStyles';
 import { track } from '../lib/achievements';
-import DialSlider from './DialSlider';
+import DialColor from './dial/DialColor';
+import DialSegmented from './dial/DialSegmented';
+import DialSlider from './dial/DialSlider';
+import DialSwitch from './dial/DialSwitch';
+import DialToggles from './dial/DialToggles';
 import { cn } from "@/lib/utils";
 
 // How the OpenType toggles are grouped in the panel.
@@ -15,49 +19,6 @@ const FEATURE_GROUPS = [
 const SETS = ['ss01', 'ss02', 'ss03', 'ss04', 'ss05'];
 const FEATURE_BY_TAG = Object.fromEntries(OT_FEATURES.map(f => [f.tag, f]));
 
-function Tabs({ tabs, value, onChange }) {
-    return (
-        <div role="tablist" className="flex p-0.5 bg-muted rounded-lg gap-0.5">
-            {tabs.map(t => (
-                <button
-                    key={t.id}
-                    type="button"
-                    role="tab"
-                    aria-selected={value === t.id}
-                    onClick={() => onChange(t.id)}
-                    className={cn(
-                        "flex-1 flex items-center justify-center gap-1 px-2 py-1 rounded-md text-[11px] font-medium transition-all",
-                        value === t.id ? "bg-background text-foreground shadow-sm" : "text-muted-foreground hover:text-foreground"
-                    )}
-                >
-                    {t.label}
-                    {t.badge ? <span className="min-w-[14px] h-[14px] px-1 rounded-full bg-primary text-primary-foreground text-[9px] leading-[14px] tabular-nums">{t.badge}</span> : null}
-                </button>
-            ))}
-        </div>
-    );
-}
-
-function Toggle({ on, onClick, children, title, className }) {
-    return (
-        <button
-            type="button"
-            onClick={onClick}
-            aria-pressed={on}
-            title={title}
-            className={cn(
-                "text-[11px] px-2.5 py-1 rounded-md border font-medium transition-colors",
-                on
-                    ? "bg-foreground text-background border-foreground"
-                    : "text-muted-foreground border-border hover:text-foreground hover:border-foreground/30",
-                className
-            )}
-        >
-            {children}
-        </button>
-    );
-}
-
 const HUNDREDS = [100, 200, 300, 400, 500, 600, 700, 800, 900];
 
 const CASE_OPTIONS = [
@@ -67,62 +28,21 @@ const CASE_OPTIONS = [
     { id: 'capitalize', label: 'Capitalise Each Word', Icon: CaseSensitive },
 ];
 
-function IconToggle({ on, onClick, label, children, ...rest }) {
-    return (
-        <button
-            type="button"
-            onClick={onClick}
-            aria-label={label}
-            title={label}
-            className={cn(
-                "flex-1 h-7 rounded-md flex items-center justify-center transition-colors",
-                on ? "bg-foreground text-background" : "text-muted-foreground hover:text-foreground hover:bg-muted"
-            )}
-            {...rest}
-        >
-            {children}
-        </button>
-    );
-}
-
 /** Case, italic, underline, strikethrough, colour, opacity and outline. */
 function StyleControls({ controls, set, hasItalic }) {
-    const row = "flex gap-0.5 p-0.5 rounded-lg border border-border bg-card";
+    const flip = (key) => () => set({ [key]: !controls[key] });
     return (
-        <div className="flex flex-col gap-2">
-            <div className="flex gap-2">
-                <div role="radiogroup" aria-label="Case" className={cn(row, "flex-[4]")}>
-                    {CASE_OPTIONS.map(({ id, label, Icon }) => (
-                        <IconToggle key={label} role="radio" aria-checked={controls.tt === id} on={controls.tt === id} label={label} onClick={() => set({ tt: id })}>
-                            <Icon size={15} />
-                        </IconToggle>
-                    ))}
-                </div>
-                <div role="group" aria-label="Style" className={cn(row, "flex-[3]")}>
-                    <IconToggle aria-pressed={!!controls.italic} on={controls.italic} label={hasItalic ? 'Italic' : 'Italic — this font has none, so it’s slanted'} onClick={() => set({ italic: !controls.italic })}><Italic size={13} /></IconToggle>
-                    <IconToggle aria-pressed={!!controls.underline} on={controls.underline} label="Underline" onClick={() => set({ underline: !controls.underline })}><Underline size={13} /></IconToggle>
-                    <IconToggle aria-pressed={!!controls.strike} on={controls.strike} label="Strikethrough" onClick={() => set({ strike: !controls.strike })}><Strikethrough size={13} /></IconToggle>
-                </div>
-            </div>
-            <div className="flex items-center gap-2 h-8 rounded-lg border border-border bg-card pl-1.5 pr-1">
-                <label className="flex-1 flex items-center gap-2 cursor-pointer">
-                    <span className={cn("relative w-5 h-5 rounded-full border border-border overflow-hidden", !controls.color && "bg-foreground")} style={{ backgroundColor: controls.color }}>
-                        <input
-                            type="color"
-                            value={controls.color ?? '#0a0a0a'}
-                            onChange={(e) => set({ color: e.target.value })}
-                            aria-label="Colour"
-                            className="absolute inset-0 w-full h-full opacity-0 cursor-pointer"
-                        />
-                    </span>
-                    <span className="text-[12px] text-foreground tabular-nums">{controls.color ? controls.color.toUpperCase() : 'Automatic colour'}</span>
-                </label>
-                {controls.color && (
-                    <button type="button" onClick={() => set({ color: undefined })} aria-label="Back to automatic colour" title="Back to automatic" className="w-6 h-6 rounded-md flex items-center justify-center text-muted-foreground hover:text-foreground hover:bg-muted">
-                        <RotateCcw size={11} />
-                    </button>
-                )}
-            </div>
+        <div className="flex flex-col gap-1.5">
+            <DialSegmented label="Case" options={CASE_OPTIONS} value={controls.tt} onChange={(tt) => set({ tt })} />
+            <DialToggles
+                label="Style"
+                options={[
+                    { id: 'italic', label: 'Italic', title: hasItalic ? 'Italic' : 'Italic — this font has none, so it’s slanted', Icon: Italic, on: controls.italic, onToggle: flip('italic') },
+                    { id: 'underline', label: 'Underline', Icon: Underline, on: controls.underline, onToggle: flip('underline') },
+                    { id: 'strike', label: 'Strikethrough', Icon: Strikethrough, on: controls.strike, onToggle: flip('strike') },
+                ]}
+            />
+            <DialColor label="Colour" value={controls.color} onChange={(color) => set({ color })} />
             <DialSlider label="Opacity" suffix="%" value={Math.round((controls.op ?? 1) * 100)} min={5} max={100} onChange={(v) => set({ op: v >= 100 ? undefined : v / 100 })} />
             <DialSlider label="Outline" suffix="px" value={controls.outline ?? 0} min={0} max={8} step={0.1} precision={1} onChange={(v) => set({ outline: v || undefined })} />
         </div>
@@ -209,7 +129,7 @@ export default function FontControls({ font, controls, setControls, lhValue, set
 
     return (
         <div className={cn("flex flex-col", stacked ? "gap-2.5" : "gap-3")}>
-            {!stacked && <Tabs tabs={tabs} value={current} onChange={setTab} />}
+            {!stacked && <DialSegmented tabs name="Settings" options={tabs} value={current} onChange={setTab} />}
 
             {showing('basics') && (
             <>
@@ -244,7 +164,7 @@ export default function FontControls({ font, controls, setControls, lhValue, set
                 <DialSlider label="Letter spacing" suffix="em" value={controls.ls} min={-0.15} max={0.5} inputMax={1} step={0.005} precision={3} onChange={(v) => set({ ls: v })} />
                 <DialSlider label="Word spacing" suffix="em" value={controls.ws ?? 0} min={-0.5} max={2} step={0.01} precision={2} onChange={(v) => set({ ws: v || undefined })} />
             </div>
-            {heading('Style')}
+            {heading('Appearance')}
             <StyleControls controls={controls} set={set} hasItalic={meta?.hasItalic} />
             </>
             )}
@@ -284,25 +204,20 @@ export default function FontControls({ font, controls, setControls, lhValue, set
                     {FEATURE_GROUPS.map(g => (
                         <div key={g.title} className="flex flex-col gap-1.5">
                             <span className="text-[10px] font-medium text-muted-foreground">{g.title}</span>
-                            <div className="flex flex-wrap gap-1">
+                            <div className="grid grid-cols-2 gap-1.5">
                                 {g.tags.map(tag => (
-                                    <Toggle key={tag} on={featureEnabled(controls.features, tag)} onClick={() => toggleFeature(tag)} title={`'${tag}'`}>
-                                        {FEATURE_BY_TAG[tag].label}
-                                    </Toggle>
+                                    <DialSwitch key={tag} label={FEATURE_BY_TAG[tag].label} title={`'${tag}'`} on={featureEnabled(controls.features, tag)} onToggle={() => toggleFeature(tag)} />
                                 ))}
                             </div>
                         </div>
                     ))}
-                    <div className="flex flex-col gap-1.5">
-                        <span className="text-[10px] font-medium text-muted-foreground">Stylistic sets</span>
-                        <div className="grid grid-cols-5 gap-1">
-                            {SETS.map((tag, i) => (
-                                <Toggle key={tag} on={featureEnabled(controls.features, tag)} onClick={() => toggleFeature(tag)} title={`'${tag}'`} className="px-0 text-center tabular-nums">
-                                    {i + 1}
-                                </Toggle>
-                            ))}
-                        </div>
-                    </div>
+                    <DialToggles
+                        label="Stylistic sets"
+                        options={SETS.map((tag, i) => ({
+                            id: tag, label: `Stylistic set ${i + 1}`, title: `'${tag}'`, text: i + 1,
+                            on: featureEnabled(controls.features, tag), onToggle: () => toggleFeature(tag),
+                        }))}
+                    />
                     <div className="flex items-center justify-between gap-2 text-[10px] text-muted-foreground leading-snug">
                         <span>Only features this font includes change anything.</span>
                         {changedFeatures > 0 && (
