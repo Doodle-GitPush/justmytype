@@ -235,26 +235,6 @@ export default function FontControls({ font, controls, setControls, lhValue, set
                     />
                 )}
 
-                {wRange ? (
-                    <ScrubField
-                        label="Weight"
-                        value={controls.weight}
-                        min={wRange[0]} max={wRange[1]} step={1}
-                        sensitivity={0.6}
-                        onChange={(v) => setControls({ ...controls, weight: v })}
-                    />
-                ) : (
-                    <ScrubField
-                        label="Weight"
-                        values={weights}
-                        value={controls.weight}
-                        sensitivity={10}
-                        disabled={weights.length === 1}
-                        onChange={(v) => setControls({ ...controls, weight: v })}
-                    />
-                )}
-
-                <div className="col-span-2">
                 <ScrubField
                     label="Line height"
                     value={lhValue}
@@ -263,7 +243,49 @@ export default function FontControls({ font, controls, setControls, lhValue, set
                     sensitivity={8}
                     onChange={setLh}
                 />
+
+                <div className="col-span-2 flex items-center gap-3">
+                    <div className="w-[112px] shrink-0">
+                        {wRange ? (
+                            <ScrubField
+                                label="Weight"
+                                value={controls.weight}
+                                min={wRange[0]} max={wRange[1]} step={1}
+                                sensitivity={0.6}
+                                onChange={(v) => setControls({ ...controls, weight: v })}
+                            />
+                        ) : (
+                            <ScrubField
+                                label="Weight"
+                                values={weights}
+                                value={controls.weight}
+                                sensitivity={10}
+                                disabled={weights.length === 1}
+                                onChange={(v) => setControls({ ...controls, weight: v })}
+                            />
+                        )}
+                    </div>
+                    {/* Continuous for a variable font; otherwise it stops at each weight the family ships. */}
+                    <input
+                        type="range"
+                        aria-label="Weight slider"
+                        aria-valuetext={String(controls.weight)}
+                        min={wRange ? wRange[0] : 0}
+                        max={wRange ? wRange[1] : Math.max(1, weights.length - 1)}
+                        step={1}
+                        value={wRange ? controls.weight : Math.max(0, weights.indexOf(controls.weight))}
+                        disabled={!wRange && weights.length === 1}
+                        title={!wRange && weights.length === 1 ? 'This font comes in one weight' : undefined}
+                        onChange={(e) => {
+                            const v = Number(e.target.value);
+                            set({ weight: wRange ? v : weights[v] });
+                        }}
+                        // Let go of focus after a drag, so Space is New Pair again.
+                        onPointerUp={(e) => e.currentTarget.blur()}
+                        className="flex-1 min-w-0 mr-1 h-1.5 accent-[hsl(var(--primary))] cursor-pointer disabled:opacity-40 disabled:cursor-not-allowed"
+                    />
                 </div>
+
 
                 <div className="col-span-2">
                     <ScrubField
