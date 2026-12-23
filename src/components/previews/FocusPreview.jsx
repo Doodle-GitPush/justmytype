@@ -108,7 +108,7 @@ function PairLabel({ role, font, locked, onToggle, side }) {
   );
 }
 
-export default function FocusPreview({ primaryFont, secondaryFont, pControls, sControls, text, revealKey, bodyLineHeight, onTextChange, primaryLocked, setPrimaryLocked, secondaryLocked, setSecondaryLocked, editTarget, onEditTarget, lifted, lead, onLeadChange }) {
+export default function FocusPreview({ primaryFont, secondaryFont, pControls, sControls, text, revealKey, bodyLineHeight, onTextChange, primaryLocked, setPrimaryLocked, secondaryLocked, setSecondaryLocked, editTarget, onEditTarget, lifted, room, lead, onLeadChange }) {
   const wordRef = useRef(null);
   const subRef = useRef(null);
   const [align, setAlignState] = useState(readAlign);
@@ -233,13 +233,13 @@ export default function FocusPreview({ primaryFont, secondaryFont, pControls, sC
         'flex-1 flex flex-col items-center justify-start px-4 sm:px-8 min-h-0 motion-safe:transition-[padding] duration-500 ease-[cubic-bezier(0.65,0,0.35,1)]',
         // Lift the type clear of the Filters panel, and on phones of the
         // editor, which is a bottom sheet there.
-        lifted ? 'pt-6 lg:pt-[52px]' : editTarget ? 'pt-6 lg:pt-[max(40px,calc(50vh-200px))]' : 'pt-[max(40px,calc(50vh-200px))]'
+        lifted ? 'pt-6 lg:pt-[52px]' : room ? 'pt-6 lg:pt-[max(40px,calc(50vh-200px))]' : 'pt-[max(40px,calc(50vh-200px))]'
       )}
     >
       {/* The block hangs from a fixed point near the middle of the page,
           so the labels on top never move: a longer headline or a new pair
           grows the type downward instead of pushing them up. */}
-      <div className={cn('w-full max-w-[640px] flex flex-col', items, ROOM, editTarget && MAKE_ROOM)} style={{ textAlign: align }}>
+      <div className={cn('w-full max-w-[640px] flex flex-col', items, ROOM, MAKE_ROOM[room], room === 'left' && 'lg:max-xl:max-w-[560px]')} style={{ textAlign: align }}>
         {/* Which face is which, lined up with the type: against its left or
             right edge, or as two halves meeting at the centre line. */}
         <div

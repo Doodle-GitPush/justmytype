@@ -1,3 +1,4 @@
+import { cn } from '@/lib/utils';
 import { useRef, useState, useEffect } from 'react';
 import { gsap, useGSAP, EASE, DUR, prefersReducedMotion } from '@/lib/gsap';
 import { SAMPLE } from '../data/content';
@@ -34,7 +35,7 @@ export default function PreviewArea({
   pageRevealKey,
   primaryLocked, setPrimaryLocked,
   secondaryLocked, setSecondaryLocked,
-  editTarget, onEditTarget, lifted,
+  editTarget, onEditTarget, lifted, room,
 }) {
   const stage = useRef(null);
   const reduced = prefersReducedMotion();
@@ -90,7 +91,9 @@ export default function PreviewArea({
       className={`flex-1 h-auto lg:h-full overflow-visible lg:overflow-hidden flex flex-col p-3 px-4 pb-28 lg:pb-7 relative ${
         // Page-like views start below the logo and toolbar and stay clear of
         // the view rail; Focus hangs from the middle anyway.
-        shownTab === 'focus' ? 'lg:px-6' : 'lg:pt-[68px] lg:px-[96px]'
+        shownTab === 'focus' ? 'lg:px-6'
+          // With a panel on the left, a page moves over whole rather than hide behind it.
+          : cn('lg:pt-[68px] lg:px-[96px] motion-safe:transition-[padding] duration-500 ease-[cubic-bezier(0.65,0,0.35,1)]', room === 'left' && 'xl:pl-[434px] xl:pr-6')
       }`}
     >
       <div className="flex-1 flex flex-col overflow-visible lg:overflow-y-auto scrollbar-hide relative min-h-0 pt-2">
@@ -112,6 +115,7 @@ export default function PreviewArea({
             secondaryLocked={secondaryLocked} setSecondaryLocked={setSecondaryLocked}
             editTarget={editTarget} onEditTarget={onEditTarget}
             lifted={lifted}
+            room={room}
           />
         </div>
       </div>

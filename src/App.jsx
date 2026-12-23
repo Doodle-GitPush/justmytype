@@ -4,7 +4,7 @@ import TypeDock from './components/TypeDock';
 import Logo from './components/Logo';
 import TypeEditor from './components/TypeEditor';
 import ViewRail from './components/ViewRail';
-import ProjectBrief from './components/ProjectBrief';
+import ProjectBrief, { BriefButton } from './components/ProjectBrief';
 import PreviewArea from './components/PreviewArea';
 import StudioTeaser from './components/studio/StudioTeaser';
 import FontInfoPanel from './components/FontInfoPanel';
@@ -364,7 +364,7 @@ export default function App() {
 
   useEffect(() => {
     const onPaste = (e) => {
-      if (studio || briefOpen) return;
+      if (studio) return;
       const tag = e.target.tagName?.toLowerCase();
       if (['input', 'textarea', 'select'].includes(tag) || e.target.isContentEditable) return;
       const text = e.clipboardData?.getData('text/plain')?.replace(/\s+/g, ' ').trim();
@@ -374,14 +374,14 @@ export default function App() {
     };
     window.addEventListener('paste', onPaste);
     return () => window.removeEventListener('paste', onPaste);
-  }, [studio, briefOpen]);
+  }, [studio]);
 
   // ── Keyboard shortcuts ──────────────────────────────
   useEffect(() => {
     const handler = (e) => {
       if (!bootedRef.current) return;
       // Studios own the keyboard while they're open.
-      if (studio || briefOpen) return;
+      if (studio) return;
       const tag = e.target.tagName?.toLowerCase();
       if (['input', 'textarea', 'select', 'button', 'a'].includes(tag) || e.target.isContentEditable || e.target.closest('[role="dialog"]')) return;
       if (e.metaKey || e.ctrlKey || e.altKey) return;
@@ -425,10 +425,15 @@ export default function App() {
     };
     window.addEventListener('keydown', handler);
     return () => window.removeEventListener('keydown', handler);
-  }, [generateRandomPair, activeTab, studio, briefOpen, startTyping]);
+  }, [generateRandomPair, activeTab, studio, startTyping]);
 
   // The type editor belongs to Focus, and yields to the Filters panel.
   const editing = activeTab === 'focus' && !isTuneOpen ? editTarget : null;
+
+  // One panel at a time: the brief on the left, the editor on the right.
+  const openBrief = () => { setBriefOpen(true); setEditTarget(null); setIsTuneOpen(false); };
+  const closeBrief = useCallback(() => setBriefOpen(false), []);
+  const room = editing ? 'right' : briefOpen ? 'left' : null;
 
   // ── Copy CSS ────────────────────────────────────────
   const handleCopyCss = async () => {
@@ -621,9 +626,10 @@ ${rule('.body', secondaryFont, secondaryControls, bodyLineHeight)}`;
           <div className="mr-auto"><Logo onClick={() => setActiveTab('focus')} /></div>
 
           <button
-            onClick={() => setBriefOpen(true)}
+            onClick={() => (briefOpen ? setBriefOpen(false) : openBrief())}
             aria-label="Match a brief"
-            className="flex items-center justify-center w-8 h-8 rounded-full border border-border bg-card text-foreground shrink-0"
+            aria-expanded={briefOpen}
+            className="flex items-center justify-center w-8 h-8 rounded-full bg-[#ff5316] text-[#140700] shrink-0"
           >
             <Sparkles size={14} />
           </button>
@@ -655,12 +661,6 @@ ${rule('.body', secondaryFont, secondaryControls, bodyLineHeight)}`;
         {/* Desktop floating actions */}
         <div className="hidden lg:flex absolute top-6 right-8 items-center gap-3 z-50">
 
-          <button
-            onClick={() => setBriefOpen(true)}
-            className="flex h-8 items-center gap-1.5 rounded-full border border-border bg-card px-3 text-[12.5px] font-medium hover:border-foreground/30"
-          >
-            <Sparkles size={13} /> Match a brief
-          </button>
           {/* Font details — one button for two fonts, so it picks which. */}
           <div className="relative" ref={infoRef}>
             <ToolbarIconButton
@@ -740,7 +740,7 @@ ${rule('.body', secondaryFont, secondaryControls, bodyLineHeight)}`;
         </Presence>
 
         <ProjectBrief
-          open={briefOpen} setOpen={setBriefOpen}
+          open={briefOpen} onClose={closeBrief}
           mood={mood} setMood={setMood} pool={filteredFonts}
           primaryFont={primaryFont} secondaryFont={secondaryFont}
           primaryLocked={primaryLocked} secondaryLocked={secondaryLocked}
@@ -748,8 +748,9 @@ ${rule('.body', secondaryFont, secondaryControls, bodyLineHeight)}`;
             applyPair(pair.heading, pair.body);
             setPairReason(pair.reasons[0]);
           }}
-          onMotion={() => openStudio('animate')}
+          onMotion={() => { setBriefOpen(false); openStudio('animate'); }}
         />
+        <BriefButton open={briefOpen} onClick={() => (briefOpen ? setBriefOpen(false) : openBrief())} tucked={!!editing} />
 
         {typing && (
           <div role="status" className="fixed left-1/2 -translate-x-1/2 bottom-[76px] lg:bottom-[84px] z-40 flex items-center gap-2 h-7 px-3 rounded-full bg-card border border-border text-[11.5px] text-muted-foreground pointer-events-none">
@@ -765,11 +766,11 @@ ${rule('.body', secondaryFont, secondaryControls, bodyLineHeight)}`;
         />
 
         <TypeDock
-          makeRoom={!!editing}
+          room={room}
           setPrimaryFont={setPrimaryFont} setPControls={setPrimaryControls}
           fontList={FONTS}
           onFilters={handleFilters}
-          isTuneOpen={isTuneOpen} setIsTuneOpen={(v) => { setEditTarget(null); setIsTuneOpen(v); }}
+          isTuneOpen={isTuneOpen} setIsTuneOpen={(v) => { setEditTarget(null); if (v) setBriefOpen(false); setIsTuneOpen(v); }}
           generateRandomPair={generateRandomPair}
           mood={mood} setMood={chooseMood}
           pairReason={pairReason}
@@ -787,7 +788,8 @@ ${rule('.body', secondaryFont, secondaryControls, bodyLineHeight)}`;
           primaryLocked={primaryLocked} setPrimaryLocked={setPrimaryLocked}
           secondaryLocked={secondaryLocked} setSecondaryLocked={setSecondaryLocked}
           lifted={isTuneOpen}
-          editTarget={editing} onEditTarget={(t) => { setEditTarget(t); setIsTuneOpen(false); }}
+          room={room}
+          editTarget={editing} onEditTarget={(t) => { setEditTarget(t); setIsTuneOpen(false); setBriefOpen(false); }}
           bodyLineHeight={bodyLineHeight}
           revealKey={revealKey}
           pageRevealKey={pageRevealKey}
@@ -811,7 +813,7 @@ ${rule('.body', secondaryFont, secondaryControls, bodyLineHeight)}`;
 
         <StudioTeaser
           trigger={revealKey}
-          blocked={isTuneOpen || !!editing}
+          blocked={isTuneOpen || !!editing || briefOpen}
           primaryFont={primaryFont}
           weight={primaryControls.weight}
           onOpen={openStudio}

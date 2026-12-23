@@ -13,12 +13,12 @@ const running = new WeakMap();
 const GLIDE = { duration: DUR.base, ease: 'power3.inOut', stagger: 0.035 };
 
 /**
- * Making room for the type editor on desktop: everything centred moves left
- * by half of what it covers (288px plus its 32px margin), so it's centred
- * in the space that's left. On phones the editor is a bottom sheet.
+ * Making room for a side panel on desktop: everything centred moves away by
+ * half of what the panel covers, so it's centred in the space that's left.
+ * Keyed by the side the panel is on. On phones panels are bottom sheets.
  */
 export const ROOM = 'motion-safe:transition-[translate] duration-500 ease-[cubic-bezier(0.65,0,0.35,1)]';
-export const MAKE_ROOM = 'lg:-translate-x-[160px]';
+export const MAKE_ROOM = { right: 'lg:-translate-x-[160px]', left: 'lg:translate-x-[205px]' };
 
 /** The same glide for whole elements: move each from the left edge it had. */
 export const glideBoxesFrom = (els, lefts) => {

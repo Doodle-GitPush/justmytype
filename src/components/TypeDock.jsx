@@ -1,8 +1,9 @@
 import { useState, useMemo, useEffect, useRef } from 'react';
-import { X, Filter, XCircle, Upload, Shuffle, Newspaper, Terminal, Smile, Gem, Radio } from 'lucide-react';
+import { X, Filter, XCircle, Upload } from 'lucide-react';
 import { TABS } from '../data/constants';
 import StudioLauncher from './StudioLauncher';
 import { MOODS } from '../lib/pairing';
+import { MOOD_OPTIONS } from '../data/moodOptions';
 import DialSegmented from './dial/DialSegmented';
 import DialSwitch from './dial/DialSwitch';
 import { FOCUS, ROW } from './dial/row';
@@ -19,15 +20,6 @@ const WEIGHT_GROUPS = [
     { label: 'Bold', min: 600, max: 900 }
 ];
 
-const MOOD_ICONS = {
-    any: Shuffle,
-    editorial: Newspaper,
-    tech: Terminal,
-    playful: Smile,
-    luxury: Gem,
-    retro: Radio,
-};
-const MOOD_OPTIONS = MOODS.map(m => ({ id: m.id, label: m.label, Icon: MOOD_ICONS[m.id] }));
 const VIEW_OPTIONS = TABS.map(t => ({ id: t.id, label: t.label, Icon: t.icon }));
 
 const MOOD_BLURBS = {
@@ -59,7 +51,7 @@ function Group({ title, value, className, children }) {
  * type editor. On phones the views are in there too.
  */
 export default function TypeDock({
-    makeRoom,
+    room,
     setPrimaryFont, setPControls,
     fontList,
     onFilters,
@@ -264,7 +256,7 @@ export default function TypeDock({
     return (
         <div
             ref={dockRef}
-            className={cn("fixed inset-x-0 bottom-0 z-40 flex flex-col items-center gap-3 px-3 sm:px-4 pb-[calc(env(safe-area-inset-bottom)+20px)] lg:pb-7 pointer-events-none", ROOM, makeRoom && MAKE_ROOM)}
+            className={cn("fixed inset-x-0 bottom-0 z-40 flex flex-col items-center gap-3 px-3 sm:px-4 pb-[calc(env(safe-area-inset-bottom)+20px)] lg:pb-7 pointer-events-none", ROOM, MAKE_ROOM[room])}
         >
             {/* The panel grows up out of the dock and is gone otherwise, so the
                 type is all you see. */}

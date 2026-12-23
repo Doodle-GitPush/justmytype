@@ -81,7 +81,7 @@ export default function DialSelect({ label, groups, value, onChange, onPreview }
         >
           {groups.map((g) => (
             <div key={g.label} role="group" aria-label={g.label} className="pb-1.5 last:pb-0">
-              <div className="px-3 pt-2 pb-1 text-[11px] font-medium text-foreground/45">{g.label}</div>
+              {groups.length > 1 && <div className="px-3 pt-2 pb-1 text-[11px] font-medium text-foreground/45">{g.label}</div>}
               {g.options.map((o) => (
                 <div
                   key={o.id}

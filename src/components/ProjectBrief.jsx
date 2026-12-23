@@ -1,90 +1,229 @@
-import { useState } from 'react';
-import { ArrowUpRight, Check, Copy, Sparkles } from 'lucide-react';
-import { Dialog, DialogContent, DialogTitle, DialogDescription } from './ui/dialog';
+import { useEffect, useMemo, useRef, useState } from 'react';
+import { animate, motion, useMotionValue, useSpring, useTransform, useVelocity } from 'framer-motion';
+import { ArrowUpRight, Check, Copy, Sparkles, X } from 'lucide-react';
 import { FONT_METADATA } from '../data/fonts';
-import { loadFont } from '../lib/fontLoader';
-import { MOODS } from '../lib/pairing';
-import { PROJECTS, LANGUAGES, recommendPairs, agentHandoff } from '../lib/recommendations.mjs';
+import { MOOD_OPTIONS } from '../data/moodOptions';
+import { previewFont, readyPreview } from '../lib/fontLoader';
+import { LANGUAGES, PROJECTS, agentHandoff, recommendPairs, resolveBrief } from '../lib/recommendations.mjs';
+import { prefersReducedMotion } from '@/lib/gsap';
+import { cn } from '@/lib/utils';
+import SidePanel, { PanelButton } from './SidePanel';
+import DialSegmented from './dial/DialSegmented';
+import DialSelect from './dial/DialSelect';
+import { FOCUS, letGo, ROW } from './dial/row';
 
-export default function ProjectBrief({ open, setOpen, mood, setMood, pool, primaryFont, secondaryFont, primaryLocked, secondaryLocked, onApply, onMotion }) {
+const LANGUAGE_NAMES = {
+  latin: 'Latin', 'latin-ext': 'Latin, extended', cyrillic: 'Cyrillic', greek: 'Greek', devanagari: 'Devanagari',
+  arabic: 'Arabic', hebrew: 'Hebrew', japanese: 'Japanese', korean: 'Korean',
+};
+const LANGUAGE_GROUPS = [{ label: 'Languages', options: LANGUAGES.map((id) => ({ id, label: LANGUAGE_NAMES[id] ?? id })) }];
+const PROJECT_OPTIONS = PROJECTS.map((id) => ({ id, label: id[0].toUpperCase() + id.slice(1) }));
+// Without a mood of its own, a brief is read for one.
+const DIRECTIONS = MOOD_OPTIONS.map((m) => (m.id === 'any' ? { ...m, label: 'From the brief', Icon: Sparkles } : m));
+const nameOf = (id) => DIRECTIONS.find((m) => m.id === id)?.label ?? '';
+const FEW = 4;
+
+const SHUT = 46;
+const OPEN = 148;
+
+/**
+ * The way in: an orange drop under the view rail. It lives with the views
+ * but isn't one, so it has its own colour and its own space, and it opens on
+ * the same springs.
+ */
+export function BriefButton({ open, onClick, tucked }) {
+  const [near, setNear] = useState(false);
+  const wide = near && !open;
+  const width = useMotionValue(SHUT);
+  useEffect(() => {
+    const to = wide ? OPEN : SHUT;
+    if (prefersReducedMotion()) { width.jump(to); return undefined; }
+    const run = animate(width, to, { type: 'spring', stiffness: 320, damping: wide ? 20 : 30 });
+    return () => run.stop();
+  }, [wide, width]);
+  const squash = useTransform(useVelocity(width), [-1600, 0, 1600], [1.03, 1, 0.92], { clamp: true });
+  const scaleY = useSpring(squash, { stiffness: 420, damping: 18 });
+
+  return (
+    <div
+      className={cn(
+        // The rail is 286px tall and centred; this hangs just below it.
+        'hidden lg:block fixed z-40 left-8 top-[calc(50%+155px)]',
+        'motion-safe:transition-[translate,opacity,visibility] duration-300 ease-out motion-safe:animate-in motion-safe:fade-in motion-safe:slide-in-from-left-6',
+        tucked && 'max-xl:-translate-x-[90px] max-xl:opacity-0 max-xl:invisible'
+      )}
+    >
+      <motion.button
+        type="button"
+        onClick={(e) => { onClick(); letGo(e); }}
+        onPointerEnter={(e) => { if (e.pointerType === 'mouse') setNear(true); }}
+        onPointerLeave={() => setNear(false)}
+        onFocus={(e) => { if (e.target.matches(':focus-visible')) setNear(true); }}
+        onBlur={() => setNear(false)}
+        aria-label={open ? 'Close the brief' : 'Match a brief'}
+        aria-expanded={open}
+        whileTap={{ scale: 0.94 }}
+        style={{ width, scaleY, originX: 0 }}
+        className="h-[46px] rounded-[23px] bg-[#ff5316] text-[#140700] flex items-center overflow-hidden text-[13px] font-medium outline-none focus-visible:ring-2 focus-visible:ring-offset-2 focus-visible:ring-offset-background focus-visible:ring-[#ff5316]"
+      >
+        <span className="relative shrink-0 w-[46px] h-[46px]">
+          {[[Sparkles, !open], [X, open]].map(([Icon, on], i) => (
+            <Icon key={i} size={17} className={cn('absolute inset-0 m-auto transition-[opacity,rotate,scale] duration-300', on ? 'opacity-100' : 'opacity-0 rotate-90 scale-50')} />
+          ))}
+        </span>
+        <span className={cn('whitespace-nowrap transition-opacity duration-200', wide ? 'opacity-100' : 'opacity-0')}>Match a brief</span>
+      </motion.button>
+    </div>
+  );
+}
+
+/** A family's name in its own letters, once those have arrived. */
+function Named({ family, className }) {
+  const [face, setFace] = useState(() => readyPreview(family));
+  useEffect(() => {
+    if (face) return undefined;
+    let alive = true;
+    previewFont(family).then((f) => { if (alive && f) setFace(f); });
+    return () => { alive = false; };
+  }, [family, face]);
+  return <span className={cn('block truncate transition-opacity duration-200', !face && 'opacity-40', className)} style={face ? { fontFamily: face } : undefined}>{family}</span>;
+}
+
+function Match({ pair, selected, onApply, onCopy, copied }) {
+  return (
+    <div className={cn('dial-row group relative rounded-[14px] transition-colors', selected ? 'bg-foreground text-background' : 'bg-muted hover:bg-foreground/10')}>
+      <button type="button" onClick={(e) => { onApply(); letGo(e); }} aria-pressed={selected} aria-label={`${pair.heading} with ${pair.body}`} className={cn('w-full text-left rounded-[14px] pl-3 pr-11 py-2.5', FOCUS)}>
+        <Named family={pair.heading} className="text-[21px] leading-[1.35]" />
+        <Named family={pair.body} className="text-[13.5px] leading-[1.45] opacity-70" />
+      </button>
+      <button
+        type="button"
+        onClick={(e) => { onCopy(); letGo(e); }}
+        aria-label={copied ? 'Copied' : `Copy ${pair.heading} and ${pair.body} for a coding agent`}
+        title="Copy as JSON, with CSS, for a coding agent"
+        className={cn('absolute right-1.5 top-1.5 w-8 h-8 rounded-[10px] flex items-center justify-center transition-opacity', FOCUS, selected ? 'opacity-60 hover:opacity-100' : 'text-foreground/50 hover:text-foreground')}
+      >
+        {copied ? <Check size={14} /> : <Copy size={13} />}
+      </button>
+    </div>
+  );
+}
+
+function Group({ title, value, children }) {
+  return (
+    <div className="flex flex-col gap-1.5">
+      <div className="flex items-baseline justify-between gap-3 px-0.5">
+        <h3 className="text-[12px] font-medium text-foreground">{title}</h3>
+        {value && <span className="text-[11.5px] text-muted-foreground text-right">{value}</span>}
+      </div>
+      {children}
+    </div>
+  );
+}
+
+/**
+ * Match a brief: say what you're making and the pairs that suit it line up
+ * underneath, re-sorting as you type. Picking one sets it on the page, which
+ * stays in view beside the panel, so trying them is just clicking down the
+ * list.
+ */
+export default function ProjectBrief({ open, onClose, mood, setMood, pool, primaryFont, secondaryFont, primaryLocked, secondaryLocked, onApply, onMotion }) {
   const [brief, setBrief] = useState('');
+  const [read, setRead] = useState(''); // the brief, a beat behind the typing
   const [project, setProject] = useState('website');
   const [language, setLanguage] = useState('latin');
-  const [results, setResults] = useState(null);
+  const [limit, setLimit] = useState(FEW);
   const [copied, setCopied] = useState(null);
   const [error, setError] = useState('');
-  const [searched, setSearched] = useState(false);
-  const invalidate = () => { setResults(null); setCopied(null); setError(''); };
-  const findMatches = e => {
-    e.preventDefault();
-    const pairs = recommendPairs(FONT_METADATA.filter(f => f.family !== 'Wanted Sans'), {
-      brief, project, language, mood, pool,
-      lockedHeading: primaryLocked ? primaryFont : undefined,
-      lockedBody: secondaryLocked ? secondaryFont : undefined,
-    });
-    pairs.forEach(p => { loadFont(p.heading); loadFont(p.body); });
-    setResults(pairs); setSearched(true); setError(''); setCopied(null);
+  const boxRef = useRef(null);
+
+  useEffect(() => {
+    const t = setTimeout(() => setRead(brief), 220);
+    return () => clearTimeout(t);
+  }, [brief]);
+
+  // Straight to writing; on touch the keyboard would cover the panel.
+  useEffect(() => {
+    if (open && window.matchMedia('(pointer: fine)').matches) boxRef.current?.focus({ preventScroll: true });
+  }, [open]);
+
+  // A locked face is a requirement. An unlocked one mustn't be, or picking a
+  // match would reshuffle the list under the pointer.
+  const lockedHeading = primaryLocked ? primaryFont : undefined;
+  const lockedBody = secondaryLocked ? secondaryFont : undefined;
+  const pairs = useMemo(() => (open
+    ? recommendPairs(FONT_METADATA.filter((f) => f.family !== 'Wanted Sans'), { brief: read, project, language, mood, pool, lockedHeading, lockedBody, limit: limit + 1 })
+    : []), [open, read, project, language, mood, pool, lockedHeading, lockedBody, limit]);
+  const heard = resolveBrief({ brief: read, mood }).mood;
+
+  const copy = async (pair, key) => {
+    try {
+      await navigator.clipboard.writeText(JSON.stringify(agentHandoff(pair), null, 2));
+      setCopied(key); setError('');
+      setTimeout(() => setCopied(null), 1600);
+    } catch { setError('Your browser didn’t allow copying.'); }
   };
-  // Recompute only on submit; never show stale matches after filters or locks change.
-  const signature = JSON.stringify([pool, primaryLocked ? primaryFont : null, secondaryLocked ? secondaryFont : null, mood]);
-  const [resultSignature, setResultSignature] = useState(null);
-  const visible = resultSignature === signature ? results : null;
-  const copy = async (pair, index) => {
-    try { await navigator.clipboard.writeText(JSON.stringify(agentHandoff(pair), null, 2)); setCopied(index); setError(''); }
-    catch { setError('Clipboard unavailable. Use the local agent CLI to get the same JSON.'); }
-  };
-  const field = 'w-full rounded-xl border border-border bg-background px-3 py-2.5 text-sm focus-visible:outline-2 focus-visible:outline-primary';
+  const change = (set) => (v) => { set(v); setLimit(FEW); };
+
   return (
-    <Dialog open={open} onOpenChange={setOpen}>
-      <DialogContent className="block w-[calc(100%_-_24px)] max-w-xl max-h-[85dvh] overflow-y-auto rounded-2xl p-6 sm:p-8">
-        <div className="mb-6 pr-4">
-          <p className="text-xs uppercase tracking-[0.18em] font-semibold text-primary mb-3">The font matchmaker</p>
-          <DialogTitle className="text-3xl font-medium leading-tight">Good type starts with your idea.</DialogTitle>
-          <DialogDescription className="text-sm leading-relaxed mt-3">Tell us what you’re designing. Find two voices that work together.</DialogDescription>
+    <SidePanel
+      open={open}
+      side="left"
+      label="Match a brief"
+      onClose={onClose}
+      className="max-h-[56vh] lg:w-[320px]"
+      header={
+        <>
+          <span className="px-0.5 text-[14px] font-semibold">Match a brief</span>
+          <PanelButton label="Close the brief" onClick={onClose} className="ml-auto"><X size={15} /></PanelButton>
+        </>
+      }
+    >
+      <div className="flex flex-col gap-4">
+        <div className="flex flex-col gap-1.5">
+          <textarea
+            ref={boxRef}
+            value={brief}
+            maxLength={1000}
+            rows={3}
+            onChange={(e) => { setBrief(e.target.value); setLimit(FEW); }}
+            onKeyDown={(e) => { if (e.key === 'Escape') { e.currentTarget.blur(); onClose(); } }}
+            aria-label="Your brief"
+            placeholder="An elegant website for a small architecture studio"
+            className="dial-row w-full resize-none rounded-xl bg-muted px-3 py-2.5 text-[13.5px] leading-snug text-foreground placeholder:text-foreground/40 outline-none focus:ring-1 focus:ring-inset focus:ring-foreground/25"
+          />
+          <DialSegmented name="Designing for" options={PROJECT_OPTIONS} value={project} onChange={change(setProject)} />
+          <DialSelect label="Language" groups={LANGUAGE_GROUPS} value={language} onChange={change(setLanguage)} />
         </div>
-      <form onSubmit={e => { findMatches(e); setResultSignature(signature); }} className="space-y-4">
-        <label className="block text-sm font-medium">Your project brief
-          <textarea maxLength={1000} rows={3} value={brief} onChange={e => { setBrief(e.target.value); invalidate(); }} placeholder="A warm, editorial website for an independent architecture studio…" className={`${field} mt-2 resize-y`} />
-        </label>
-        <div className="grid grid-cols-2 gap-3">
-          <label className="text-sm font-medium">Designing for
-            <select className={`${field} mt-2 capitalize`} value={project} onChange={e => { setProject(e.target.value); invalidate(); }}>{PROJECTS.map(p => <option key={p} value={p}>{p}</option>)}</select>
-          </label>
-          <label className="text-sm font-medium">Language subset
-            <select className={`${field} mt-2 capitalize`} value={language} onChange={e => { setLanguage(e.target.value); invalidate(); }}>{LANGUAGES.map(l => <option key={l} value={l}>{l}</option>)}</select>
-          </label>
-        </div>
-        <fieldset>
-          <legend className="text-sm font-medium mb-2">Creative direction</legend>
-          <div className="flex flex-wrap gap-1.5">{MOODS.map(m => <button key={m.id} type="button" aria-pressed={mood === m.id} onClick={() => { setMood(m.id); invalidate(); }} className={`rounded-full border px-3 py-1.5 text-xs transition-colors ${mood === m.id ? 'bg-foreground text-background border-foreground' : 'border-border text-muted-foreground hover:text-foreground'}`}>{m.id === 'any' ? 'From brief' : m.label}</button>)}</div>
-        </fieldset>
-        <button className="w-full rounded-xl bg-primary text-primary-foreground py-3 px-4 text-sm font-semibold flex items-center justify-center gap-2 hover:opacity-90"><Sparkles size={16} />Find my font pairs</button>
-        <p className="text-xs leading-relaxed text-muted-foreground">Uses font metadata and brief keywords. Filters and locks are respected. Language subsets don’t guarantee every character.</p>
-      </form>
-      <section aria-label="Recommended font pairs" aria-live="polite" className="mt-7">
-        {visible && <div className="flex justify-between text-xs text-muted-foreground border-b border-border pb-3"><span>YOUR SHORTLIST</span><span>{visible.length} matches</span></div>}
-        {visible?.length === 0 && <p className="text-sm leading-relaxed py-4">No pairs meet these requirements. Try another language, unlock a font, or clear filters in Tune.</p>}
-        {!visible && searched && <p className="text-sm text-muted-foreground">Requirements changed. Find pairs to refresh your shortlist.</p>}
-        {visible?.map((p, i) => {
-          const selected = p.heading === primaryFont && p.body === secondaryFont;
-          return <article key={`${p.heading}|${p.body}`} className="py-5 border-b border-border">
-            <div className="flex items-center justify-between text-xs text-muted-foreground mb-2"><span>0{i + 1} / {p.requirements.mood === 'any' ? project : p.requirements.mood}</span>{selected && <span className="text-primary flex items-center gap-1"><Check size={12} />In preview</span>}</div>
-            <h2 style={{ fontFamily: `'${p.heading}', serif` }} className="text-2xl leading-tight">{p.heading}</h2>
-            <p style={{ fontFamily: `'${p.body}', sans-serif` }} className="text-sm mt-1">Paired with {p.body}</p>
-            <p className="text-xs leading-relaxed text-muted-foreground mt-3">{p.reasons.slice(0, 3).join(' ')}</p>
-            <div className="flex items-center gap-4 mt-3">
-              <button onClick={() => { onApply(p); setOpen(false); }} className="text-sm font-semibold text-primary flex items-center gap-1">Preview pair <ArrowUpRight size={14} /></button>
-              <button onClick={() => copy(p, i)} className="text-xs text-muted-foreground flex items-center gap-1" aria-label={`Copy agent JSON for ${p.heading} and ${p.body}`}>{copied === i ? <Check size={13} /> : <Copy size={13} />}{copied === i ? 'Copied' : 'Agent JSON'}</button>
-            </div>
-          </article>;
-        })}
-        {error && <p role="alert" className="text-sm text-destructive mt-3">{error}</p>}
-      </section>
-      <div className="mt-7 pt-5 border-t border-border">
-        <button onClick={() => { setOpen(false); onMotion(); }} className="text-sm font-medium flex items-center justify-between w-full">Bring your pair to life <ArrowUpRight size={16} /></button>
-        <p className="text-xs text-muted-foreground mt-1">Open the existing motion studio with your fonts.</p>
+
+        <Group title="Direction" value={mood !== 'any' ? nameOf(mood) : heard !== 'any' ? `Reads as ${nameOf(heard).toLowerCase()}` : 'From the brief'}>
+          <DialSegmented name="Direction" options={DIRECTIONS} value={mood} onChange={change(setMood)} />
+          {mood === 'any' && read.trim().length > 12 && heard === 'any' && (
+            <p className="px-0.5 text-[11.5px] leading-snug text-muted-foreground">No direction in there yet. Pick one, or add a word like elegant, playful, tech, editorial or vintage.</p>
+          )}
+        </Group>
+
+        <Group title="Pairs that fit">
+          <div aria-live="polite" className="flex flex-col gap-1.5">
+            {pairs.slice(0, limit).map((p) => {
+              const key = `${p.heading}|${p.body}`;
+              return <Match key={key} pair={p} selected={p.heading === primaryFont && p.body === secondaryFont} onApply={() => onApply(p)} onCopy={() => copy(p, key)} copied={copied === key} />;
+            })}
+            {!pairs.length && <p className="px-0.5 text-[12.5px] leading-snug text-muted-foreground">Nothing fits all of that. Try another language, unlock a font or clear your filters.</p>}
+            {pairs.length > limit && limit < 16 && (
+              <button type="button" onClick={(e) => { setLimit((n) => n + 4); letGo(e); }} className={cn(ROW, FOCUS, 'bg-transparent ring-1 ring-inset ring-border text-foreground/70 hover:text-foreground hover:bg-muted transition-colors')}>Show more</button>
+            )}
+          </div>
+          {error && <p role="alert" className="px-0.5 text-[11.5px] text-destructive">{error}</p>}
+          <p className="px-0.5 pt-0.5 text-[11px] leading-snug text-muted-foreground">
+            Works from keywords in your brief, and keeps to your filters and locks.{language !== 'latin' && ` Fonts for ${LANGUAGE_NAMES[language]} may still miss the odd character.`}
+          </p>
+        </Group>
+
+        <button type="button" onClick={onMotion} className={cn(ROW, FOCUS, 'px-3 flex items-center justify-between text-foreground/70 hover:text-foreground hover:bg-foreground/10 transition-colors')}>
+          Animate this pair <ArrowUpRight size={14} />
+        </button>
       </div>
-      </DialogContent>
-    </Dialog>
+    </SidePanel>
   );
 }
