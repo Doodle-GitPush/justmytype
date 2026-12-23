@@ -3,7 +3,7 @@ import { CaseLower, CaseSensitive, CaseUpper, Italic, Minus, RotateCcw, Striketh
 import { FONT_METADATA } from '../data/fonts';
 import { axesFor, axisName, weightRangeFor, OT_FEATURES, featureEnabled } from '../lib/typeStyles';
 import { track } from '../lib/achievements';
-import ScrubField from './ScrubField';
+import DialSlider from './DialSlider';
 import { cn } from "@/lib/utils";
 
 // How the OpenType toggles are grouped in the panel.
@@ -57,6 +57,8 @@ function Toggle({ on, onClick, children, title, className }) {
         </button>
     );
 }
+
+const HUNDREDS = [100, 200, 300, 400, 500, 600, 700, 800, 900];
 
 const CASE_OPTIONS = [
     { id: undefined, label: 'As typed', Icon: Minus },
@@ -121,10 +123,8 @@ function StyleControls({ controls, set, hasItalic }) {
                     </button>
                 )}
             </div>
-            <div className="grid grid-cols-2 gap-2">
-                <ScrubField label="Opacity" suffix="%" value={Math.round((controls.op ?? 1) * 100)} min={5} max={100} step={1} sensitivity={2} onChange={(v) => set({ op: v >= 100 ? undefined : v / 100 })} />
-                <ScrubField label="Outline" suffix="px" value={controls.outline ?? 0} min={0} max={8} step={0.1} precision={1} sensitivity={4} onChange={(v) => set({ outline: v || undefined })} />
-            </div>
+            <DialSlider label="Opacity" suffix="%" value={Math.round((controls.op ?? 1) * 100)} min={5} max={100} onChange={(v) => set({ op: v >= 100 ? undefined : v / 100 })} />
+            <DialSlider label="Outline" suffix="px" value={controls.outline ?? 0} min={0} max={8} step={0.1} precision={1} onChange={(v) => set({ outline: v || undefined })} />
         </div>
     );
 }
@@ -139,9 +139,8 @@ const axisStep = (a) => {
 };
 
 /**
- * Size / Weight / Line height / Letter spacing for one font, as Figma-style
- * scrub fields — drag the label to change, or click the number and type —
- * plus the family's variable axes and OpenType features underneath.
+ * Size, weight, spacing and style for one font, as DialKit-style sliders —
+ * drag anywhere on the row, or click the number and type — plus the family's variable axes and OpenType features underneath.
  *
  * `lhValue`/`setLh` are separate from `controls`/`setControls` rather than
  * reading `controls.lh` directly: the secondary font's rendered line-height
@@ -214,101 +213,36 @@ export default function FontControls({ font, controls, setControls, lhValue, set
 
             {showing('basics') && (
             <>
-            <div className="grid grid-cols-2 gap-2">
+            <div className="flex flex-col gap-1.5">
                 {sizeBase ? (
-                    <ScrubField
+                    <DialSlider
                         label="Size"
                         suffix="%"
                         value={Math.round((controls.size / sizeBase) * 100)}
-                        min={40} max={400} step={1}
-                        sensitivity={2}
+                        min={40} max={400}
                         onChange={(v) => set({ size: Math.round((v / 100) * sizeBase * 100) / 100 })}
                     />
                 ) : (
-                    <ScrubField
+                    <DialSlider
                         label="Size"
                         suffix="px"
                         value={controls.size}
-                        min={8} max={200} step={1}
-                        sensitivity={3}
+                        min={8} max={96} inputMax={200}
                         onChange={(v) => set({ size: v })}
                     />
                 )}
-
-                <ScrubField
-                    label="Line height"
-                    value={lhValue}
-                    min={0.6} max={3} step={0.05}
-                    precision={2}
-                    sensitivity={8}
-                    onChange={setLh}
+                {/* Continuous for a variable font; otherwise it stops at each weight the family ships. */}
+                <DialSlider
+                    label="Weight"
+                    value={controls.weight}
+                    {...(wRange
+                        ? { min: wRange[0], max: wRange[1], marks: HUNDREDS }
+                        : { values: weights, disabled: weights.length === 1 })}
+                    onChange={(v) => set({ weight: v })}
                 />
-
-                <div className="col-span-2 flex items-center gap-3">
-                    <div className="w-[112px] shrink-0">
-                        {wRange ? (
-                            <ScrubField
-                                label="Weight"
-                                value={controls.weight}
-                                min={wRange[0]} max={wRange[1]} step={1}
-                                sensitivity={0.6}
-                                onChange={(v) => setControls({ ...controls, weight: v })}
-                            />
-                        ) : (
-                            <ScrubField
-                                label="Weight"
-                                values={weights}
-                                value={controls.weight}
-                                sensitivity={10}
-                                disabled={weights.length === 1}
-                                onChange={(v) => setControls({ ...controls, weight: v })}
-                            />
-                        )}
-                    </div>
-                    {/* Continuous for a variable font; otherwise it stops at each weight the family ships. */}
-                    <input
-                        type="range"
-                        aria-label="Weight slider"
-                        aria-valuetext={String(controls.weight)}
-                        min={wRange ? wRange[0] : 0}
-                        max={wRange ? wRange[1] : Math.max(1, weights.length - 1)}
-                        step={1}
-                        value={wRange ? controls.weight : Math.max(0, weights.indexOf(controls.weight))}
-                        disabled={!wRange && weights.length === 1}
-                        title={!wRange && weights.length === 1 ? 'This font comes in one weight' : undefined}
-                        onChange={(e) => {
-                            const v = Number(e.target.value);
-                            set({ weight: wRange ? v : weights[v] });
-                        }}
-                        // Let go of focus after a drag, so Space is New Pair again.
-                        onPointerUp={(e) => e.currentTarget.blur()}
-                        className="flex-1 min-w-0 mr-1 h-1.5 accent-[hsl(var(--primary))] cursor-pointer disabled:opacity-40 disabled:cursor-not-allowed"
-                    />
-                </div>
-
-
-                <div className="col-span-2">
-                    <ScrubField
-                        label="Letter spacing"
-                        suffix="em"
-                        value={controls.ls}
-                        min={-0.15} max={1} step={0.005}
-                        precision={3}
-                        sensitivity={4}
-                        onChange={(v) => set({ ls: v })}
-                    />
-                </div>
-                <div className="col-span-2">
-                    <ScrubField
-                        label="Word spacing"
-                        suffix="em"
-                        value={controls.ws ?? 0}
-                        min={-0.5} max={2} step={0.01}
-                        precision={2}
-                        sensitivity={4}
-                        onChange={(v) => set({ ws: v || undefined })}
-                    />
-                </div>
+                <DialSlider label="Line height" value={lhValue} min={0.6} max={3} step={0.05} precision={2} onChange={setLh} />
+                <DialSlider label="Letter spacing" suffix="em" value={controls.ls} min={-0.15} max={0.5} inputMax={1} step={0.005} precision={3} onChange={(v) => set({ ls: v })} />
+                <DialSlider label="Word spacing" suffix="em" value={controls.ws ?? 0} min={-0.5} max={2} step={0.01} precision={2} onChange={(v) => set({ ws: v || undefined })} />
             </div>
             {heading('Style')}
             <StyleControls controls={controls} set={set} hasItalic={meta?.hasItalic} />
@@ -317,29 +251,20 @@ export default function FontControls({ font, controls, setControls, lhValue, set
 
             {showing('axes') && heading('Variable axes')}
             {showing('axes') && (
-                <div className="flex flex-col gap-3">
+                <div className="flex flex-col gap-1.5">
                     {axes.map(a => {
                         const step = axisStep(a);
                         const value = controls.axes?.[a.tag] ?? a.def;
                         const precision = step < 1 ? (step < 0.1 ? 2 : 1) : 0;
                         return (
-                            <label key={a.tag} className="flex flex-col gap-1">
-                                <span className="flex items-baseline justify-between gap-2 text-[11px]">
-                                    <span className="font-medium text-foreground truncate">
-                                        {axisName(a.tag)} <span className="font-mono text-[10px] text-muted-foreground">{a.tag}</span>
-                                    </span>
-                                    <span className="font-mono tabular-nums text-foreground">{Number(value).toFixed(precision)}</span>
-                                </span>
-                                <input
-                                    type="range"
-                                    min={a.min} max={a.max} step={step}
-                                    value={value}
-                                    onChange={(e) => setAxis(a.tag, Number(e.target.value))}
-                                    onDoubleClick={() => setAxis(a.tag, a.def)}
-                                    aria-label={axisName(a.tag)}
-                                    className="w-full h-1.5 accent-[hsl(var(--primary))] cursor-pointer"
-                                />
-                            </label>
+                            <DialSlider
+                                key={a.tag}
+                                label={axisName(a.tag)}
+                                value={value}
+                                min={a.min} max={a.max} step={step} precision={precision}
+                                defaultValue={a.def}
+                                onChange={(v) => setAxis(a.tag, v)}
+                            />
                         );
                     })}
                     <div className="flex items-center justify-between text-[10px] text-muted-foreground">
