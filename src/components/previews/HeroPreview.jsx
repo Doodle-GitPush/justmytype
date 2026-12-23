@@ -1,4 +1,4 @@
-import { useRef } from 'react';
+import { useEffect, useRef } from 'react';
 import { ArrowRight } from 'lucide-react';
 import { gsap, useGSAP, SplitText, ScrollTrigger, EASE, DUR, prefersReducedMotion } from '@/lib/gsap';
 import { FONT_METADATA } from '../../data/fonts';
@@ -8,6 +8,12 @@ import { cn } from '@/lib/utils';
 const NAV_LINKS = ['Styles', 'Glyphs', 'Licensing'];
 const HEADLINE = [[90, 30, 4.2, 56], [50, 34, 5.6, 76], [24, 42, 7.2, 104], [0, 54, 11, 168]];
 const TICKER = ['Hamburgefonstiv', 'Quartz & Jade', 'Sphinx', 'No. 1984', 'Waltz', 'Øresund', 'Fjordic', '“Vexed?”'];
+const QUESTIONS = [
+  ['Can I use it for a client?', 'Yes. The licence covers work you make for other people, as well as your own.'],
+  ['What’s in the download?', 'Desktop and web files for both faces, in every weight shown on this page.'],
+  ['Do updates cost extra?', 'No. When we draw something new, it turns up in your account.'],
+];
+const INCLUDED = ['Both faces, every weight', 'Desktop, web and app', 'A team of up to five', 'Updates for good'];
 const WEIGHT_NAMES = { 100: 'Thin', 200: 'Extra Light', 300: 'Light', 400: 'Regular', 500: 'Medium', 600: 'Semi Bold', 700: 'Bold', 800: 'Extra Bold', 900: 'Black' };
 
 /** Up to five of the weights a family ships, spread from its lightest to its heaviest. */
@@ -30,14 +36,36 @@ const findScrollParent = (el) => {
   return window;
 };
 
-function Tile({ className, children }) {
-  return <div data-scroll-in className={cn('relative rounded-[20px] lg:rounded-[22px] p-5 lg:p-7 overflow-hidden', className)}>{children}</div>;
+/** The name, sized to run from edge to edge whatever the face's width. */
+function Wordmark({ style, watch }) {
+  const ref = useRef(null);
+  useEffect(() => {
+    const el = ref.current;
+    const box = el.parentElement;
+    const fit = () => {
+      el.style.fontSize = '100px';
+      el.style.fontSize = `${Math.min(420, (100 * box.clientWidth * 0.95) / el.offsetWidth)}px`;
+    };
+    fit();
+    document.fonts.ready.then(fit);
+    const ro = new ResizeObserver(fit);
+    ro.observe(box);
+    // A face that's still on its way in changes the width when it lands.
+    document.fonts.addEventListener('loadingdone', fit);
+    return () => { ro.disconnect(); document.fonts.removeEventListener('loadingdone', fit); };
+  }, [watch]);
+  return (
+    <div aria-hidden="true" className="mt-10 lg:mt-14 text-center whitespace-nowrap select-none">
+      <span ref={ref} className="inline-block leading-[0.95] -mb-[0.12em]" style={style}>JustMyType</span>
+    </div>
+  );
 }
 
 /**
- * The pair as a landing page — one that's selling the pair itself. A colour
- * field with the headline at full size over its own first letter, then a
- * page of tiles that each show something the fonts can do.
+ * The pair as a website — one that's selling the pair itself. A single page,
+ * edge to edge: a colour field with the headline over its own first letter,
+ * then the weights, the text face, the price and the questions, down to a
+ * footer signed at full width.
  */
 export default function HeroPreview({ pStyle, sStyle, pControls, sControls, bodyLineHeight, primaryFont, secondaryFont, text, lead, revealKey }) {
   const scope = useRef(null);
@@ -96,11 +124,11 @@ export default function HeroPreview({ pStyle, sStyle, pControls, sControls, body
   };
 
   return (
-    <div ref={scope} className="w-full max-w-[1240px] mx-auto my-2 lg:mb-24 flex flex-col gap-2 lg:gap-3">
+    <div ref={scope} className="w-full max-w-[1240px] mx-auto my-2 lg:mb-24 rounded-[24px] lg:rounded-[28px] border border-border bg-card text-foreground overflow-hidden">
       {/* Opening */}
       <section
         onPointerMove={onPointerMove}
-        className="relative isolate flex flex-col min-h-[560px] lg:min-h-[max(560px,calc(100vh-200px))] rounded-[24px] lg:rounded-[28px] bg-[#ff5316] text-[#140700] overflow-hidden"
+        className="relative isolate flex flex-col min-h-[560px] lg:min-h-[max(560px,calc(100vh-200px))] bg-[#ff5316] text-[#140700] overflow-hidden"
       >
         <span
           ref={letterRef}
@@ -134,72 +162,91 @@ export default function HeroPreview({ pStyle, sStyle, pControls, sControls, body
       </section>
 
       {/* Ticker: the two faces, turn about */}
-      <div data-scroll-in aria-hidden="true" className="rounded-[20px] lg:rounded-[22px] border border-border bg-card text-foreground overflow-hidden whitespace-nowrap py-4 lg:py-6">
+      <div aria-hidden="true" className="border-b border-border overflow-hidden whitespace-nowrap py-5 lg:py-7">
         <div className="inline-flex motion-safe:animate-[jmt-ticker_38s_linear_infinite]">
           {[0, 1].map((copyNo) => (
             <span key={copyNo} className="inline-flex items-baseline shrink-0">
               {TICKER.map((word, i) => (
-                <span key={word} className={cn('px-5 lg:px-7 text-[30px] lg:text-[46px] leading-[1.25]', i % 2 && 'text-foreground/45')} style={i % 2 ? { ...label, fontWeight: sStyle.fontWeight } : plate}>{word}</span>
+                <span key={word} className={cn('px-5 lg:px-7 text-[28px] lg:text-[40px] leading-[1.25]', i % 2 && 'text-foreground/45')} style={i % 2 ? { ...label, fontWeight: sStyle.fontWeight } : plate}>{word}</span>
               ))}
             </span>
           ))}
         </div>
       </div>
 
-      {/* What the fonts can do */}
-      <div className="grid gap-2 lg:gap-3 lg:grid-cols-12 text-foreground">
-        <Tile className="lg:col-span-7 bg-card border border-border">
-          <div className="text-[13px] text-muted-foreground" style={label}>{weights.length > 1 ? `${primaryFont}, light to loud` : `${primaryFont}, one weight and sure of it`}</div>
-          <div className="mt-6 lg:mt-9">
-            {(weights.length > 1 ? weights : [weights[0]]).map((w) => (
-              <div key={w} className={cn('flex items-baseline justify-between gap-4 border-t border-border first:border-0', weights.length > 1 ? 'py-2 lg:py-2.5' : 'py-4')}>
-                <span className={cn('min-w-0 truncate pb-[0.12em] leading-[1.15]', weights.length > 1 ? 'text-[34px] lg:text-[50px]' : 'text-[60px] lg:text-[112px]')} style={{ ...plate, fontWeight: w }}>Marmalade</span>
-                <span className="shrink-0 text-[12px] text-muted-foreground tabular-nums" style={label}>{WEIGHT_NAMES[w] ?? ''} {w}</span>
-              </div>
+      {/* Introduction */}
+      <section className="px-5 lg:px-9 py-16 lg:py-32 grid gap-6 lg:grid-cols-12 lg:gap-10">
+        <h2 data-scroll-in className="lg:col-span-7 [text-wrap:balance] max-lg:!text-[34px]" style={display(60, 1.04)}>One to speak up, one to explain</h2>
+        <div data-scroll-in className="lg:col-span-4 lg:col-start-9 lg:pt-3">
+          <p className="[text-wrap:pretty] text-foreground/80" style={copy(18, 1.55)}>{primaryFont} carries the headline. {secondaryFont} takes it from there, down to the smallest print. Set together, neither has to shout.</p>
+          <span className="mt-5 inline-flex items-center gap-2 text-[15px] border-b border-foreground pb-0.5" style={label}>Read the story <ArrowRight size={15} /></span>
+        </div>
+      </section>
+
+      {/* Weights: a plain list, right across the page */}
+      <section>
+        {weights.map((w) => (
+          <div key={w} data-scroll-in className="flex items-baseline justify-between gap-5 px-5 lg:px-9 py-3 lg:py-4 border-t border-border">
+            <span className="min-w-0 truncate pb-[0.14em] leading-[1.1] text-[40px] sm:text-[60px] lg:text-[clamp(72px,8vw,116px)] tracking-[-0.02em]" style={{ ...plate, fontWeight: w }}>Marmalade</span>
+            <span className="shrink-0 text-[13px] text-muted-foreground tabular-nums text-right" style={label}><span className="hidden sm:inline">{WEIGHT_NAMES[w] ?? ''} </span>{w}</span>
+          </div>
+        ))}
+      </section>
+
+      {/* The text face: picture one side, words the other, both to the edge */}
+      <section className="border-t border-border grid lg:grid-cols-2">
+        <div aria-hidden="true" className="relative h-[320px] lg:h-auto lg:min-h-[600px] bg-[#ffd3c2] text-[#3a1204] overflow-hidden flex items-center justify-center">
+          <span className="text-[320px] lg:text-[clamp(460px,44vw,640px)] leading-[0.8]" style={{ ...label, fontWeight: sStyle.fontWeight }}>&amp;</span>
+        </div>
+        <div className="px-5 lg:px-14 py-14 lg:py-24 flex flex-col justify-center">
+          <h2 data-scroll-in className="[text-wrap:balance] max-lg:!text-[30px]" style={display(42, 1.08)}>Comfortable at any size</h2>
+          <p data-scroll-in className="mt-5 text-foreground/80 [text-wrap:pretty]" style={copy(18, 1.55)}>Long paragraphs stay easy on the eye, and captions stay clear. Try it where it’s hardest: small, and in a hurry.</p>
+          <div data-scroll-in className="mt-9 lg:mt-12 flex flex-col gap-4">
+            {[22, 17, 13].map((size) => (
+              <p key={size} className="flex items-baseline gap-4">
+                <span className="w-7 shrink-0 text-[12px] text-muted-foreground tabular-nums" style={label}>{size}</span>
+                <span style={copy(size, 1.35)}>Five wizards vex my quick jab at 6:45.</span>
+              </p>
             ))}
           </div>
-        </Tile>
-
-        <Tile className="lg:col-span-5 min-h-[280px] bg-foreground text-background flex flex-col justify-between gap-8">
-          <div className="flex justify-between gap-4 text-[13px] opacity-60" style={label}><span>Both styles</span><span>Yearly</span></div>
-          <div>
-            <div className="text-[92px] lg:text-[clamp(110px,11.5vw,168px)] leading-[0.9] tracking-[-0.03em]" style={plate}>$48</div>
-            <p className="mt-5 max-w-[24em] opacity-75" style={{ ...copy(16, 1.5), color: undefined }}>Desktop, web and app. One licence for a team of five, with every glyph and every update.</p>
-          </div>
-        </Tile>
-
-        <Tile className="lg:col-span-4 min-h-[260px] bg-[#ffd3c2] text-[#3a1204]">
-          <div className="text-[13px] opacity-70" style={label}>{secondaryFont}</div>
-          <div aria-hidden="true" className="absolute right-5 bottom-[-0.02em] text-[230px] lg:text-[290px] leading-[0.82]" style={{ ...label, fontWeight: sStyle.fontWeight }}>&amp;</div>
-        </Tile>
-
-        <Tile className="lg:col-span-8 bg-card border border-border">
-          <div className="text-[13px] text-muted-foreground" style={label}>At reading sizes</div>
-          <div className="mt-6 lg:mt-8 grid gap-6 lg:grid-cols-2 lg:gap-9">
-            <div>
-              <h2 className="[text-wrap:balance]" style={display(30, 1.12)}>A headline that earns the paragraph under it</h2>
-              <p className="mt-3 text-foreground/80" style={copy(16, 1.55)}>Set together, one voice speaks up and the other explains. Neither has to shout.</p>
-            </div>
-            <div className="flex flex-col gap-3 text-foreground/80">
-              {[20, 16, 13].map((size) => (
-                <p key={size} className="grid grid-cols-[28px_1fr] items-baseline gap-2"><span className="text-[11px] text-muted-foreground tabular-nums" style={label}>{size}</span><span style={copy(size, 1.4)}>Five wizards vex my quick jab at 6:45.</span></p>
-              ))}
-            </div>
-          </div>
-        </Tile>
-      </div>
-
-      {/* Sign-off */}
-      <section data-scroll-in className="rounded-[24px] lg:rounded-[28px] border border-border bg-card text-foreground px-5 lg:px-9 pt-10 lg:pt-14 pb-6 lg:pb-8">
-        <div className="flex flex-col lg:flex-row lg:items-end lg:justify-between gap-7">
-          <h2 className="max-w-[12em] [text-wrap:balance] max-lg:!text-[38px]" style={display(64, 1.02)}>Put it on something real</h2>
-          <span className="self-start lg:self-auto shrink-0 h-12 pl-6 pr-5 rounded-full bg-foreground text-background text-[14px] lg:text-[15px] flex items-center gap-2.5" style={label}>Try it free <ArrowRight size={16} /></span>
         </div>
-        <footer className="mt-12 lg:mt-20 pt-5 border-t border-border flex flex-wrap justify-between gap-x-8 gap-y-2 text-[12.5px] text-muted-foreground" style={label}>
-          <span>{primaryFont} with {secondaryFont}</span>
-          <span className="flex gap-6">{NAV_LINKS.map((l) => <span key={l}>{l}</span>)}</span>
-        </footer>
       </section>
+
+      {/* Price */}
+      <section className="bg-[#140700] text-[#ffe9df] px-5 lg:px-9 py-16 lg:py-28 grid gap-10 lg:grid-cols-12 lg:gap-10 lg:items-end">
+        <div data-scroll-in className="lg:col-span-7">
+          <h2 className="opacity-70" style={{ ...copy(18, 1.4), color: undefined }}>The pair, for good</h2>
+          <div className="mt-4 text-[128px] lg:text-[clamp(190px,21vw,300px)] leading-[0.86] tracking-[-0.04em]" style={plate}>$48</div>
+        </div>
+        <div data-scroll-in className="lg:col-span-4 lg:col-start-9">
+          <ul style={{ ...copy(17, 1.4), color: undefined }}>
+            {INCLUDED.map((item) => <li key={item} className="py-3 border-t border-[#ffe9df]/20">{item}</li>)}
+          </ul>
+          <span className="mt-5 h-12 w-full rounded-full bg-[#ff5316] text-[#140700] text-[15px] flex items-center justify-center gap-2.5" style={label}>Get the pair <ArrowRight size={16} /></span>
+        </div>
+      </section>
+
+      {/* Questions */}
+      <section className="px-5 lg:px-9 py-16 lg:py-28 grid gap-8 lg:grid-cols-12 lg:gap-10">
+        <h2 data-scroll-in className="lg:col-span-5 max-lg:!text-[32px]" style={display(46, 1.06)}>Before you ask</h2>
+        <dl className="lg:col-span-7">
+          {QUESTIONS.map(([q, a], i) => (
+            <div key={q} data-scroll-in className={cn('py-5 lg:py-7', i ? 'border-t border-border' : 'pt-0 lg:pt-2')}>
+              <dt style={display(22, 1.25)}>{q}</dt>
+              <dd className="mt-2 max-w-[36em] text-foreground/75" style={copy(17, 1.5)}>{a}</dd>
+            </div>
+          ))}
+        </dl>
+      </section>
+
+      {/* Footer, signed at full width */}
+      <footer className="border-t border-border pt-6 lg:pt-8 overflow-hidden">
+        <div className="px-5 lg:px-9 flex flex-wrap justify-between gap-x-8 gap-y-3 text-[13px] lg:text-[14px] text-muted-foreground" style={label}>
+          <span>{primaryFont} with {secondaryFont}</span>
+          <span className="flex gap-6">{[...NAV_LINKS, 'Contact'].map((l) => <span key={l}>{l}</span>)}</span>
+        </div>
+        <Wordmark style={plate} watch={`${primaryFont}|${plate.fontWeight}|${revealKey}`} />
+      </footer>
     </div>
   );
 }
