@@ -30,6 +30,8 @@ export default function PreviewArea({
   setSampleText,
   bodyLineHeight,
   revealKey,
+  primaryLocked, setPrimaryLocked,
+  secondaryLocked, setSecondaryLocked,
 }) {
   const stage = useRef(null);
   const reduced = prefersReducedMotion();
@@ -100,6 +102,8 @@ export default function PreviewArea({
             revealKey={revealKey}
             bodyLineHeight={bodyLineHeight}
             onTextChange={setSampleText}
+            primaryLocked={primaryLocked} setPrimaryLocked={setPrimaryLocked}
+            secondaryLocked={secondaryLocked} setSecondaryLocked={setSecondaryLocked}
           />
         </div>
       </div>

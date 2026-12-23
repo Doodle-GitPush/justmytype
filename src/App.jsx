@@ -733,6 +733,8 @@ ${rule('.body', secondaryFont, secondaryControls, bodyLineHeight)}`;
           primaryFont={primaryFont} pControls={primaryControls}
           secondaryFont={secondaryFont} sControls={secondaryControls}
           sampleText={sampleText} setSampleText={setSampleText}
+          primaryLocked={primaryLocked} setPrimaryLocked={setPrimaryLocked}
+          secondaryLocked={secondaryLocked} setSecondaryLocked={setSecondaryLocked}
           bodyLineHeight={bodyLineHeight}
           revealKey={revealKey}
         />

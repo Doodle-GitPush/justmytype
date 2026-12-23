@@ -1,5 +1,5 @@
 import { useRef, useState } from 'react';
-import { AlignLeft, AlignCenter, AlignRight } from 'lucide-react';
+import { AlignLeft, AlignCenter, AlignRight, Lock, Unlock } from 'lucide-react';
 import { cn } from '@/lib/utils';
 import { gsap, useGSAP, EASE, DUR, prefersReducedMotion } from '@/lib/gsap';
 import { SAMPLE } from '../../data/content';
@@ -34,7 +34,46 @@ const readAlign = () => {
   try { return localStorage.getItem(ALIGN_KEY) || 'center'; } catch { return 'center'; }
 };
 
-export default function FocusPreview({ primaryFont, secondaryFont, pControls, sControls, text, revealKey, bodyLineHeight, onTextChange }) {
+/**
+ * "Heading Inter" — and, pressed, a lock that keeps that font when New
+ * Pair rolls. The lock shows on hover and stays while it's on (touch, with
+ * no hover, always gets a faint one). It hangs outside the label, on the
+ * side away from the centre, so appearing never shifts the text.
+ */
+function PairLabel({ role, font, locked, onToggle, side }) {
+  const Icon = locked ? Lock : Unlock;
+  return (
+    <button
+      type="button"
+      onClick={(e) => {
+        onToggle();
+        // After a mouse press let go of focus, so Space is New Pair again.
+        if (e.detail > 0) e.currentTarget.blur();
+      }}
+      aria-pressed={locked}
+      aria-label={`${locked ? 'Unlock' : 'Lock'} ${role.toLowerCase()} font, ${font}`}
+      title={locked ? 'Locked — New Pair keeps it. Click to unlock' : 'Lock — New Pair will keep this font'}
+      className={cn('group/label relative min-w-0 max-w-full py-2 -my-2 cursor-pointer', side === 'left' ? 'justify-self-end' : 'justify-self-start')}
+    >
+      <span className="block truncate">
+        <span className="text-muted-foreground/70">{role}</span>
+        <span className={cn('ml-1.5 transition-colors group-hover/label:text-foreground', locked ? 'text-foreground' : 'text-foreground/60')}>{font}</span>
+      </span>
+      {/* The padding here bridges label and icon, so moving onto the icon keeps the hover. */}
+      <span
+        className={cn(
+          'absolute top-1/2 -translate-y-1/2 py-2 transition-opacity duration-150 text-foreground',
+          side === 'left' ? 'right-full pr-1.5' : 'left-full pl-1.5',
+          locked ? 'opacity-100' : 'opacity-0 group-hover/label:opacity-100 group-focus-visible/label:opacity-100 pointer-coarse:opacity-40'
+        )}
+      >
+        <Icon size={12} strokeWidth={2} />
+      </span>
+    </button>
+  );
+}
+
+export default function FocusPreview({ primaryFont, secondaryFont, pControls, sControls, text, revealKey, bodyLineHeight, onTextChange, primaryLocked, setPrimaryLocked, secondaryLocked, setSecondaryLocked }) {
   const wordRef = useRef(null);
   const subRef = useRef(null);
   const [align, setAlignState] = useState(readAlign);
@@ -125,9 +164,9 @@ export default function FocusPreview({ primaryFont, secondaryFont, pControls, sC
       <div className={cn('w-full max-w-[640px] flex flex-col', items)} style={{ textAlign: align }}>
         {/* Which face is which — centred over the type, the two halves
             meeting at the centre line whatever the alignment. */}
-        <div className="w-full grid grid-cols-2 gap-8 sm:gap-12 mb-7 sm:mb-9 text-[12px] sm:text-[12.5px] whitespace-nowrap">
-          <span className="justify-self-end min-w-0 truncate text-right"><span className="text-muted-foreground/70">Heading</span><span className="ml-1.5 text-foreground/60">{shown.primaryFont}</span></span>
-          <span className="justify-self-start min-w-0 truncate text-left"><span className="text-muted-foreground/70">Subtext</span><span className="ml-1.5 text-foreground/60">{shown.secondaryFont}</span></span>
+        <div className="w-full grid grid-cols-2 gap-4 sm:gap-12 mb-7 sm:mb-9 text-[12px] sm:text-[12.5px] whitespace-nowrap">
+          <PairLabel role="Heading" side="left" font={shown.primaryFont} locked={primaryLocked} onToggle={() => setPrimaryLocked((v) => !v)} />
+          <PairLabel role="Subtext" side="right" font={shown.secondaryFont} locked={secondaryLocked} onToggle={() => setSecondaryLocked((v) => !v)} />
         </div>
 
         <div
