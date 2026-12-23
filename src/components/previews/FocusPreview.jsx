@@ -137,7 +137,15 @@ export default function FocusPreview({ primaryFont, secondaryFont, pControls, sC
         return;
       }
 
-      gsap.to(els, {
+      // Only the line whose font is changing leaves and returns; a locked one
+      // (or one that rolled the same font) stays exactly as it is.
+      const changing = [
+        (primaryFont !== shown.primaryFont || pControls.weight !== shown.pWeight) && wordRef.current,
+        (secondaryFont !== shown.secondaryFont || sControls.weight !== shown.sWeight) && subRef.current,
+      ].filter(Boolean);
+      if (!changing.length) { sync(); return; }
+
+      gsap.to(changing, {
         opacity: 0,
         filter: 'blur(20px)',
         duration: DUR.fast,
@@ -146,7 +154,7 @@ export default function FocusPreview({ primaryFont, secondaryFont, pControls, sC
         onComplete: () => {
           sync();
           gsap.fromTo(
-            els,
+            changing,
             { opacity: 0, filter: 'blur(20px)' },
             { opacity: 1, filter: 'blur(0px)', duration: DUR.base, ease: EASE.out, stagger: 0.06, overwrite: 'auto' }
           );

@@ -188,6 +188,9 @@ export default function App() {
 
   // Bumped on every generate so the preview replays its entrance animation.
   const [revealKey, setRevealKey] = useState(0);
+  // The page-like views replay their whole entrance on a new pair — but not
+  // around a locked font, which should sit still while the other one swaps.
+  const [pageRevealKey, setPageRevealKey] = useState(0);
 
   // Preloader gating: appReady reflects real asset load (font metadata +
   // the two starting webfonts); booted flips once the preloader's own
@@ -282,6 +285,7 @@ export default function App() {
     }
     setPairReason(reason);
     setRevealKey(k => k + 1);
+    if (!primaryLocked && !secondaryLocked) setPageRevealKey(k => k + 1);
     track('generate', { fonts: [heading, body], mood });
   }, [primaryLocked, secondaryLocked, primaryFont, secondaryFont, filteredFonts, mood]);
 
@@ -737,6 +741,7 @@ ${rule('.body', secondaryFont, secondaryControls, bodyLineHeight)}`;
           secondaryLocked={secondaryLocked} setSecondaryLocked={setSecondaryLocked}
           bodyLineHeight={bodyLineHeight}
           revealKey={revealKey}
+          pageRevealKey={pageRevealKey}
         />
 
 

@@ -30,6 +30,7 @@ export default function PreviewArea({
   setSampleText,
   bodyLineHeight,
   revealKey,
+  pageRevealKey,
   primaryLocked, setPrimaryLocked,
   secondaryLocked, setSecondaryLocked,
 }) {
@@ -99,7 +100,7 @@ export default function PreviewArea({
             primaryFont={primaryFont}
             secondaryFont={secondaryFont}
             text={text}
-            revealKey={revealKey}
+            revealKey={shownTab === 'focus' ? revealKey : pageRevealKey}
             bodyLineHeight={bodyLineHeight}
             onTextChange={setSampleText}
             primaryLocked={primaryLocked} setPrimaryLocked={setPrimaryLocked}
