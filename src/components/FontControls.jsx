@@ -203,7 +203,7 @@ export default function FontControls({ font, controls, setControls, lhValue, set
                 <div className="flex flex-col gap-3">
                     {FEATURE_GROUPS.map(g => (
                         <div key={g.title} className="flex flex-col gap-1.5">
-                            <span className="text-[10px] font-medium text-muted-foreground">{g.title}</span>
+                            <span className="dial-row text-[10px] font-medium text-muted-foreground">{g.title}</span>
                             <div className="grid grid-cols-2 gap-1.5">
                                 {g.tags.map(tag => (
                                     <DialSwitch key={tag} label={FEATURE_BY_TAG[tag].label} title={`'${tag}'`} on={featureEnabled(controls.features, tag)} onToggle={() => toggleFeature(tag)} />

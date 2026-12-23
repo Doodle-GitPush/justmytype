@@ -1,8 +1,10 @@
-import { useEffect, useRef } from 'react';
+import { useEffect, useRef, useState } from 'react';
+import { AnimatePresence, motion } from 'framer-motion';
 import { RotateCcw, X } from 'lucide-react';
 import FontSection from './FontSection';
 import { CONTROL_DEFAULTS } from '../lib/typeStyles';
 import { cn } from '@/lib/utils';
+import { gsap, useGSAP, prefersReducedMotion } from '@/lib/gsap';
 
 const TARGETS = [
   { id: 'heading', label: 'Heading' },
@@ -17,7 +19,29 @@ const TARGETS = [
  * It stays while you work, New Pair included, and leaves on ×, Esc or a
  * click on the empty page.
  */
-export default function TypeEditor({ target, setTarget, heading, subtext }) {
+export default function TypeEditor(props) {
+  return <AnimatePresence>{props.target && <Panel key="type-editor" {...props} />}</AnimatePresence>;
+}
+
+/**
+ * How it arrives: the panel springs in from its edge, its rows follow one
+ * after another and the sliders fill to their values. It leaves faster than
+ * it came, the way it came.
+ */
+const entrance = () => {
+  if (prefersReducedMotion()) return { initial: false, exit: { opacity: 0, transition: { duration: 0 } } };
+  const side = window.matchMedia('(min-width: 1024px)').matches;
+  return {
+    initial: side ? { opacity: 0, x: 48, scale: 0.96 } : { opacity: 0, y: 90 },
+    exit: {
+      ...(side ? { opacity: 0, x: 32, scale: 0.98 } : { opacity: 0, y: 70 }),
+      transition: { duration: 0.2, ease: [0.4, 0, 1, 1] },
+    },
+  };
+};
+
+function Panel({ target, setTarget, heading, subtext }) {
+  const [motionProps] = useState(entrance);
   const ref = useRef(null);
   const line = target === 'subtext' ? subtext : heading;
   const defaults = CONTROL_DEFAULTS[target];
@@ -43,17 +67,26 @@ export default function TypeEditor({ target, setTarget, heading, subtext }) {
     };
   }, [target, setTarget]);
 
-  if (!target) return null;
+  useGSAP(() => {
+    if (prefersReducedMotion()) return;
+    // Only what's in view; the rest is there when you scroll to it.
+    const limit = window.innerHeight + 40;
+    const rows = [...ref.current.querySelectorAll('.dial-row, h3')].filter((el) => el.getBoundingClientRect().top < limit);
+    gsap.from(rows, { opacity: 0, y: 14, duration: 0.45, ease: 'power3.out', delay: 0.08, stagger: 0.028, clearProps: 'opacity,transform' });
+  }, { scope: ref });
 
   return (
-    <section
+    <motion.section
+      {...motionProps}
+      animate={{ opacity: 1, x: 0, y: 0, scale: 1 }}
+      transition={{ type: 'spring', visualDuration: 0.42, bounce: 0.16, opacity: { duration: 0.2 } }}
       ref={ref}
       aria-label="Type editor"
       className={cn(
         'fixed z-[45] flex flex-col bg-card border border-border overflow-hidden shadow-[0_24px_60px_-20px_rgb(0_0_0/0.25)]',
         'inset-x-0 bottom-0 max-h-[44vh] rounded-t-[24px]',
         'lg:inset-x-auto lg:right-8 lg:top-[72px] lg:bottom-auto lg:w-[288px] lg:max-h-[calc(100vh-130px)] lg:rounded-[24px]',
-        'motion-safe:animate-in motion-safe:fade-in motion-safe:slide-in-from-bottom-4 lg:motion-safe:slide-in-from-bottom-0 lg:motion-safe:slide-in-from-right-4 duration-200'
+        'lg:origin-right'
       )}
     >
       <header className="shrink-0 flex items-center gap-1 pl-3 pr-2 pt-3 pb-2">
@@ -101,6 +134,6 @@ export default function TypeEditor({ target, setTarget, heading, subtext }) {
           stacked
         />
       </div>
-    </section>
+    </motion.section>
   );
 }

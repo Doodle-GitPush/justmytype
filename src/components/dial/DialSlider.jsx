@@ -50,12 +50,22 @@ export default function DialSlider({
   // steps back rather than striking through either.
   const [clear, setClear] = useState([30, 78]);
 
-  const fill = useMotionValue(percent);
+  // Starts empty and fills to its value as the row appears.
+  const fill = useMotionValue(prefersReducedMotion() ? percent : 0);
   const fillWidth = useTransform(fill, (p) => `${p}%`);
   const handleLeft = useTransform(fill, (p) => `max(5px, calc(${p}% - 9px))`);
   const stretch = useMotionValue(0);
   const width = useTransform(stretch, (s) => `calc(100% + ${Math.abs(s)}px)`);
   const x = useTransform(stretch, (s) => Math.min(0, s));
+
+  useEffect(() => {
+    if (prefersReducedMotion()) return undefined;
+    springTo.current = percent;
+    const run = animate(fill, percent, { type: 'spring', visualDuration: 0.6, bounce: 0.1, delay: 0.12 });
+    return () => run.stop();
+    // Once, on arrival.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
 
   // The fill follows the value, except while it leads: in a drag, or
   // springing to where a click sent it.
@@ -173,7 +183,7 @@ export default function DialSlider({
       : [10, 20, 30, 40, 50, 60, 70, 80, 90];
 
   return (
-    <div ref={rootRef} className="relative h-9">
+    <div ref={rootRef} className="dial-row relative h-9">
       <motion.div
         role="slider"
         tabIndex={disabled || draft !== null ? -1 : 0}
