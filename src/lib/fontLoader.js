@@ -77,6 +77,43 @@ export function registerLoadedFont(family) {
   requested.add(family);
 }
 
+// ── Previews for the font list ────────────────────────
+
+const previews = new Map(); // family → promise of a CSS font-family
+const ready = new Map(); // family → that font-family, once it can paint
+
+/** The font-family to show a name in right now, or null if it isn't here yet. */
+export const readyPreview = (family) => ready.get(family) ?? null;
+
+/**
+ * Just enough of a family to write its own name — a couple of KB, against
+ * the hundreds a full variable font can take. It goes in under a private
+ * alias so it never stands in for the real thing. Resolves to a CSS
+ * font-family, or null if the font couldn't be fetched.
+ */
+export function previewFont(family) {
+  if (previews.has(family)) return previews.get(family);
+  const own = `'${family}', sans-serif`;
+  const job = (async () => {
+    // Uploads and bundled fonts are already here in full.
+    if (LOCAL_FAMILIES.has(family) || FONT_METADATA.find((m) => m.family === family)?.custom) return own;
+    const css = await fetch(`https://fonts.googleapis.com/css2?family=${family.replace(/\s+/g, '+')}&text=${encodeURIComponent([...new Set(family)].join(''))}`)
+      .then((r) => (r.ok ? r.text() : ''));
+    const url = css.match(/url\(([^)]+)\)/)?.[1];
+    if (!url) return null;
+    const alias = `jmt-preview-${family.replace(/[^A-Za-z0-9]+/g, '-')}`;
+    const face = await new FontFace(alias, `url(${url})`).load();
+    document.fonts.add(face);
+    return `${alias}, sans-serif`;
+  })().catch(() => null).then((name) => {
+    if (name) ready.set(family, name);
+    else previews.delete(family); // offline, say — worth another go later
+    return name;
+  });
+  previews.set(family, job);
+  return job;
+}
+
 /** Resolves once the family has actually painted (or after `timeout` ms). */
 export function whenFontReady(family, timeout = 3000) {
   loadFont(family);
