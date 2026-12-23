@@ -1,9 +1,10 @@
-import { useRef, useState } from 'react';
+import { useLayoutEffect, useRef, useState } from 'react';
 import { AlignLeft, AlignCenter, AlignRight, Lock, Unlock } from 'lucide-react';
 import { cn } from '@/lib/utils';
 import { gsap, useGSAP, EASE, DUR, prefersReducedMotion } from '@/lib/gsap';
 import { SAMPLE } from '../../data/content';
 import { stack, fxStyle, textStyle } from '../../lib/typeStyles';
+import { captureLines, endGlide, glideFrom } from '../../lib/glideLines';
 
 // Primary's default Size control value — the scale below is relative to
 // this, so leaving the slider untouched reproduces the old fixed clamps.
@@ -115,6 +116,24 @@ export default function FocusPreview({ primaryFont, secondaryFont, pControls, sC
     setAlignState(a);
     try { localStorage.setItem(ALIGN_KEY, a); } catch { /* a per-viewer nicety */ }
   };
+  // The lines' places just before an alignment change, for them to glide from.
+  const glideRef = useRef(null);
+  const chooseAlign = (a) => {
+    if (a === align) return;
+    if (!prefersReducedMotion()) {
+      glideRef.current = [wordRef.current, subRef.current].filter(Boolean).map((el) => [el, captureLines(el)]);
+    }
+    setAlign(a);
+  };
+  useLayoutEffect(() => {
+    glideRef.current?.forEach(([el, before]) => glideFrom(el, before));
+    glideRef.current = null;
+  }, [align]);
+  useLayoutEffect(() => {
+    const els = [wordRef.current, subRef.current];
+    return () => els.forEach((el) => el && endGlide(el));
+  }, []);
+
   const items = align === 'left' ? 'items-start' : align === 'right' ? 'items-end' : 'items-center';
 
   // What's actually painted right now — lags the incoming props until a
@@ -267,7 +286,13 @@ export default function FocusPreview({ primaryFont, secondaryFont, pControls, sC
           }}
         />
 
-        <div role="radiogroup" aria-label="Text alignment" className="self-center mt-8 sm:mt-10 flex items-center gap-1 p-1 rounded-full bg-card border border-border">
+        <div role="radiogroup" aria-label="Text alignment" className="relative self-center mt-8 sm:mt-10 flex items-center gap-1 p-1 rounded-full bg-card border border-border">
+          {/* The marker travels with the text: one 44px button plus the 4px gap per step. */}
+          <span
+            aria-hidden="true"
+            className="absolute left-1 top-1 w-11 h-8 rounded-full bg-foreground motion-safe:transition-transform duration-500 ease-[cubic-bezier(0.65,0,0.35,1)]"
+            style={{ transform: `translateX(${Math.max(0, ALIGNS.findIndex((a) => a.id === align)) * 48}px)` }}
+          />
           {ALIGNS.map(({ id, label, Icon }) => (
             <button
               key={id}
@@ -275,10 +300,10 @@ export default function FocusPreview({ primaryFont, secondaryFont, pControls, sC
               role="radio"
               aria-checked={align === id}
               aria-label={label}
-              onClick={() => setAlign(id)}
+              onClick={() => chooseAlign(id)}
               className={cn(
-                'w-11 h-8 rounded-full flex items-center justify-center transition-colors',
-                align === id ? 'bg-foreground text-background' : 'text-foreground hover:bg-muted'
+                'relative w-11 h-8 rounded-full flex items-center justify-center transition-colors duration-300',
+                align === id ? 'text-background' : 'text-foreground hover:bg-muted'
               )}
             >
               <Icon size={15} strokeWidth={1.75} />
