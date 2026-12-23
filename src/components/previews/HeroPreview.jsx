@@ -1,9 +1,10 @@
-import { useEffect, useRef } from 'react';
+import { useRef } from 'react';
 import { ArrowRight } from 'lucide-react';
 import { gsap, useGSAP, SplitText, ScrollTrigger, EASE, DUR, prefersReducedMotion } from '@/lib/gsap';
 import { FONT_METADATA } from '../../data/fonts';
 import { pageType } from '../../lib/pageType';
 import { cn } from '@/lib/utils';
+import FitText from './FitText';
 
 const NAV_LINKS = ['Styles', 'Glyphs', 'Licensing'];
 const HEADLINE = [[90, 30, 4.2, 56], [50, 34, 5.6, 76], [24, 42, 7.2, 104], [0, 54, 11, 168]];
@@ -35,31 +36,6 @@ const findScrollParent = (el) => {
   }
   return window;
 };
-
-/** The name, sized to run from edge to edge whatever the face's width. */
-function Wordmark({ style, watch }) {
-  const ref = useRef(null);
-  useEffect(() => {
-    const el = ref.current;
-    const box = el.parentElement;
-    const fit = () => {
-      el.style.fontSize = '100px';
-      el.style.fontSize = `${Math.min(420, (100 * box.clientWidth * 0.95) / el.offsetWidth)}px`;
-    };
-    fit();
-    document.fonts.ready.then(fit);
-    const ro = new ResizeObserver(fit);
-    ro.observe(box);
-    // A face that's still on its way in changes the width when it lands.
-    document.fonts.addEventListener('loadingdone', fit);
-    return () => { ro.disconnect(); document.fonts.removeEventListener('loadingdone', fit); };
-  }, [watch]);
-  return (
-    <div aria-hidden="true" className="mt-10 lg:mt-14 text-center whitespace-nowrap select-none">
-      <span ref={ref} className="inline-block leading-[0.95] -mb-[0.12em]" style={style}>JustMyType</span>
-    </div>
-  );
-}
 
 /**
  * The pair as a website — one that's selling the pair itself. A single page,
@@ -245,7 +221,9 @@ export default function HeroPreview({ pStyle, sStyle, pControls, sControls, body
           <span>{primaryFont} with {secondaryFont}</span>
           <span className="flex gap-6">{[...NAV_LINKS, 'Contact'].map((l) => <span key={l}>{l}</span>)}</span>
         </div>
-        <Wordmark style={plate} watch={`${primaryFont}|${plate.fontWeight}|${revealKey}`} />
+        <div aria-hidden="true" className="mt-10 lg:mt-14 select-none">
+          <FitText className="text-center" lineClassName="leading-[0.95] -mb-[0.12em]" style={plate} watch={`${primaryFont}|${plate.fontWeight}`}>JustMyType</FitText>
+        </div>
       </footer>
     </div>
   );

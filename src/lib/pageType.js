@@ -10,6 +10,7 @@ import { CONTROL_DEFAULTS, faceOf } from './typeStyles';
  *   copy(size, lineHeight)     the text face
  *   label, plate               just the faces, for captions and big letterforms
  *   headline(text, steps)      a size for a headline by how long it is
+ *   big, small                 how far the Size settings have been moved
  */
 export function pageType({ pStyle, sStyle, pControls, sControls, bodyLineHeight }) {
   const big = pControls.size / CONTROL_DEFAULTS.heading.size;
@@ -18,6 +19,8 @@ export function pageType({ pStyle, sStyle, pControls, sControls, bodyLineHeight 
   const loose = bodyLineHeight / CONTROL_DEFAULTS.subtext.lh;
 
   return {
+    big,
+    small,
     display: (size, lineHeight = 1.04) => ({
       ...pStyle, fontSize: typeof size === 'number' ? `${size * big}px` : size, lineHeight: lineHeight * tight, letterSpacing: `${pControls.ls - 0.02}em`,
     }),
