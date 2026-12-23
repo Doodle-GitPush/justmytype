@@ -42,8 +42,10 @@
        The markup below matches the React Preloader's first frame exactly
        (an empty, centred, blinking cursor), so the hand-over is invisible. -->
   <style>
-    html, body { margin: 0; background: hsl(0 0% 94.5%); }
-    html.dark, html.dark body { background: hsl(0 0% 6%); }
+    /* background-color, not the shorthand: these rules outrank the app's
+       layered CSS, and the shorthand would wipe out the page's dot grid. */
+    html, body { margin: 0; background-color: hsl(0 0% 94.5%); }
+    html.dark, html.dark body { background-color: hsl(0 0% 6%); }
     .boot {
       position: fixed; inset: 0; z-index: 100;
       display: flex; align-items: center; justify-content: center;
