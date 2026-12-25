@@ -1,290 +1,300 @@
-import { useEffect, useRef, useState } from 'react';
-import { Check, Clock, Users, Flame, Home, Search, Bell, User, MapPin, Mail, Phone, Globe } from 'lucide-react';
-import { gsap, useGSAP, EASE, DUR, prefersReducedMotion } from '@/lib/gsap';
-import { faceOf } from '../../lib/typeStyles';
+import { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react';
+import { animate, motion, useMotionValue } from 'framer-motion';
+import { Anchor, Bed, Coffee, Ticket as TicketIcon, User } from 'lucide-react';
+import storm from '../../assets/art/storm.webp';
+import { gsap, useGSAP, prefersReducedMotion } from '@/lib/gsap';
 import { track } from '../../lib/achievements';
+import { faceOf } from '../../lib/typeStyles';
 import { cn } from '@/lib/utils';
+import { letGo } from '../dial/row';
+import Dither from './Dither';
+import FitBlock from './FitBlock';
+import FitText from './FitText';
 
-/**
- * Real-world layouts to judge a pairing in context — the places a pair
- * actually ends up, at the sizes it actually gets set at. Sizes are the
- * template's own (a business card can't take a 96px heading); the faces,
- * weights, tracking, axes and features all come from the user's controls.
- */
+// The table everything lies on, in its own px; it's scaled to fit the screen.
+const TABLE = { w: 1240, h: 690 };
+const NAVY = '#13233f', CREAM = '#f4ecdc', ORANGE = '#ff5316', SEA = '#b9d3d6';
+const SPRING = { type: 'spring', stiffness: 260, damping: 28 };
 
-const LAYOUTS = [
-  { id: 'pricing', label: 'Pricing' },
-  { id: 'app', label: 'Mobile app' },
-  { id: 'card', label: 'Business card' },
-  { id: 'poster', label: 'Event poster' },
-  { id: 'recipe', label: 'Recipe' },
-  { id: 'email', label: 'Newsletter' },
-  { id: 'book', label: 'Book cover' },
-];
+// What a change of face or weight looks like to the text that fits itself.
+const faceKey = (s) => `${s.fontFamily}|${s.fontWeight}|${s.fontStyle}|${s.letterSpacing}`;
 
-function Pricing({ h, b }) {
-  const tiers = [
-    { name: 'Starter', price: '0', blurb: 'For side projects and first drafts.', features: ['3 projects', 'Community support', 'Basic exports'] },
-    { name: 'Studio', price: '24', blurb: 'For designers shipping every week.', features: ['Unlimited projects', 'Priority support', 'Brand kits', 'Team comments'], featured: true },
-    { name: 'Agency', price: '79', blurb: 'For teams running many brands.', features: ['Everything in Studio', 'SSO & roles', 'Client portals'] },
-  ];
+function Poster({ h, b, text }) {
   return (
-    <div className="w-full max-w-[980px] mx-auto">
-      <div className="text-center mb-8">
-        <h2 className="text-[clamp(28px,4vw,44px)] leading-[1.1] text-foreground mb-3" style={h}>Simple pricing, no surprises</h2>
-        <p className="text-[16px] text-muted-foreground max-w-[520px] mx-auto leading-relaxed" style={b}>Start free and upgrade when your work outgrows it. Every plan includes the full type library.</p>
+    <div className="w-full h-full flex flex-col p-6" style={{ background: ORANGE, color: '#170600' }}>
+      <div className="flex justify-between text-[11.5px]" style={b}><span>The Night Ferry</span><span>Nightly, 22.15</span></div>
+      <FitBlock className="mt-4 leading-[1.08]" max={50} height={172} style={h} watch={faceKey(h)}>{text}</FitBlock>
+      <div className="relative flex-1 min-h-0 -mx-6 -mb-6 mt-3">
+        <Dither src={storm} pixel={2} focus={[0.45, 0.6]} fade={{ top: 0.3 }} className="absolute inset-0 w-full h-full" />
       </div>
-      <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
-        {tiers.map((t) => (
-          <div
-            key={t.name}
-            data-layout-item
-            className={cn(
-              'rounded-2xl border p-6 flex flex-col',
-              t.featured ? 'bg-foreground text-background border-foreground shadow-xl md:-translate-y-2' : 'bg-card border-border'
-            )}
-          >
-            <div className="flex items-center justify-between mb-4">
-              <span className="text-[18px]" style={h}>{t.name}</span>
-              {t.featured && <span className="text-[11px] px-2 py-0.5 rounded-full bg-primary text-primary-foreground" style={b}>Popular</span>}
-            </div>
-            <div className="flex items-baseline gap-1 mb-2">
-              <span className="text-[44px] leading-none" style={h}>${t.price}</span>
-              <span className={cn('text-[14px]', t.featured ? 'opacity-70' : 'text-muted-foreground')} style={b}>/month</span>
-            </div>
-            <p className={cn('text-[14px] mb-5 leading-relaxed', t.featured ? 'opacity-80' : 'text-muted-foreground')} style={b}>{t.blurb}</p>
-            <ul className="flex flex-col gap-2 mb-6 flex-1">
-              {t.features.map((f) => (
-                <li key={f} className="flex items-center gap-2 text-[14px]" style={b}>
-                  <Check size={14} className="text-primary shrink-0" /> {f}
-                </li>
-              ))}
-            </ul>
-            <button className={cn('h-11 rounded-xl text-[14px]', t.featured ? 'bg-primary text-primary-foreground' : 'border border-border text-foreground')} style={{ ...b, fontWeight: 600 }}>
-              Choose {t.name}
-            </button>
+    </div>
+  );
+}
+
+function Book({ h, b }) {
+  return (
+    <div className="relative w-full h-full flex flex-col p-6 pl-8" style={{ background: SEA, color: NAVY }}>
+      <span className="absolute inset-y-0 left-0 w-3.5 bg-black/10" />
+      <FitBlock className="leading-[1.08]" max={31} height={136} style={h} watch={faceKey(h)}>Everyone Aboard Is Asleep</FitBlock>
+      <div className="mt-3 text-[12.5px] leading-snug" style={b}>A novel in one crossing</div>
+      <div className="mt-auto text-[14px]" style={b}>Imogen Hale</div>
+    </div>
+  );
+}
+
+function Ticket({ h, b }) {
+  const facts = [['Cabin', '214'], ['Berth', 'Lower'], ['Deck', '7']];
+  return (
+    <div className="relative w-full h-full flex bg-[#fffdf8]" style={{ color: NAVY }}>
+      <div className="flex-1 min-w-0 px-5 py-4 flex flex-col">
+        <div className="flex justify-between text-[11.5px]" style={b}><span>Boarding pass</span><span>Fri 14 Nov</span></div>
+        <FitText className="mt-1.5" max={33} fill={0.99} lineClassName="leading-[1.25]" style={h} watch={faceKey(h)}>Newcastle to Bergen</FitText>
+        <div className="mt-auto flex gap-7">
+          {facts.map(([k, v]) => <div key={k}><div className="text-[11px] opacity-60" style={b}>{k}</div><div className="text-[19px] leading-[1.25]" style={h}>{v}</div></div>)}
+        </div>
+      </div>
+      <div className="w-[92px] shrink-0 border-l-2 border-dashed border-black/25 px-3.5 py-4 flex flex-col justify-between" style={{ background: ORANGE }}>
+        <span className="text-[11px]" style={b}>Sails</span>
+        <FitText max={24} fill={0.98} lineClassName="leading-[1.1]" style={h} watch={faceKey(h)}>22.15</FitText>
+        <span className="h-9 bg-[repeating-linear-gradient(90deg,currentColor_0_2px,transparent_2px_4px,currentColor_4px_5px,transparent_5px_8px)]" />
+      </div>
+    </div>
+  );
+}
+
+const DISHES = [['Smoked haddock pie', 'Leeks, mustard, a proper crust', '14'], ['Tomato soup', 'Cheese toastie for dipping', '8'], ['Late-night waffles', 'Brown cheese, sour cherries', '7']];
+
+function Menu({ h, b }) {
+  return (
+    <div className="w-full h-full px-6 py-6 flex flex-col" style={{ background: CREAM, color: NAVY }}>
+      <FitText max={34} fill={0.98} lineClassName="leading-[1.15]" style={h} watch={faceKey(h)}>Supper</FitText>
+      <div className="mt-1 text-[12.5px] opacity-70" style={b}>Until the harbour lights go out</div>
+      <div className="mt-auto flex flex-col gap-3.5">
+        {DISHES.map(([dish, what, price]) => (
+          <div key={dish}>
+            <div className="flex justify-between gap-3 text-[16.5px] leading-[1.25]" style={h}><span>{dish}</span><span>{price}</span></div>
+            <div className="mt-0.5 text-[12.5px] leading-snug opacity-75" style={b}>{what}</div>
           </div>
         ))}
       </div>
+      <div className="mt-5 pt-3 border-t border-current/25 text-[11.5px] leading-snug opacity-70" style={b}>Rough seas? Ask for the ginger biscuits.</div>
     </div>
   );
 }
 
-function MobileApp({ h, b }) {
-  const items = [
-    { title: 'Morning pages', meta: '12 min read · Journal', tone: 'bg-amber-200/70' },
-    { title: 'The slow web manifesto', meta: '8 min read · Essays', tone: 'bg-sky-200/70' },
-    { title: 'Notes on kerning', meta: '5 min read · Craft', tone: 'bg-rose-200/70' },
-  ];
+function Phone({ h, b }) {
   return (
-    <div className="mx-auto w-[340px] max-w-full rounded-[44px] border-[10px] border-foreground/90 bg-background shadow-2xl overflow-hidden" data-layout-item>
-      <div className="h-7 flex items-center justify-between px-6 text-[11px] text-foreground" style={b}>
-        <span style={{ fontWeight: 600 }}>9:41</span>
-        <span className="w-20 h-5 rounded-full bg-foreground/90" />
-        <span>100%</span>
-      </div>
-      <div className="px-5 pt-4 pb-3">
-        <div className="text-[13px] text-muted-foreground" style={b}>Good morning, Ada</div>
-        <div className="text-[30px] leading-[1.1] text-foreground mt-1" style={h}>Today’s reading</div>
-      </div>
-      <div className="px-5 flex gap-2 pb-4 overflow-hidden">
-        {['For you', 'Craft', 'Essays', 'Tools'].map((c, i) => (
-          <span key={c} className={cn('text-[12px] px-3 py-1.5 rounded-full whitespace-nowrap', i === 0 ? 'bg-foreground text-background' : 'bg-muted text-muted-foreground')} style={b}>{c}</span>
-        ))}
-      </div>
-      <div className="mx-5 rounded-3xl bg-primary text-primary-foreground p-5 mb-4">
-        <div className="text-[11px] uppercase tracking-widest opacity-80" style={b}>Featured</div>
-        <div className="text-[22px] leading-tight mt-2" style={h}>Why every letter has a shadow</div>
-        <div className="text-[13px] opacity-85 mt-2 leading-snug" style={b}>A short history of optical overshoot and the ink traps you never noticed.</div>
-      </div>
-      <div className="px-5 flex flex-col gap-3 pb-5">
-        {items.map((it) => (
-          <div key={it.title} className="flex items-center gap-3">
-            <div className={cn('w-12 h-12 rounded-2xl shrink-0', it.tone)} />
-            <div className="min-w-0">
-              <div className="text-[15px] text-foreground truncate" style={h}>{it.title}</div>
-              <div className="text-[12px] text-muted-foreground" style={b}>{it.meta}</div>
+    <div className="w-full h-full p-[7px] bg-[#0b0b0c]">
+      <div className="relative w-full h-full rounded-[29px] overflow-hidden flex flex-col text-white" style={{ background: NAVY }}>
+        <span className="absolute top-2 left-1/2 -translate-x-1/2 w-[58px] h-[17px] rounded-full bg-[#0b0b0c]" />
+        <div className="px-5 pt-10" style={b}>
+          <div className="text-[12.5px] opacity-70">Good evening, Ada</div>
+          <FitBlock className="mt-1 leading-[1.12]" max={25} height={60} style={h} watch={faceKey(h)}>You sail in two hours</FitBlock>
+        </div>
+        <div className="mx-3 mt-4 rounded-[18px] p-4" style={{ background: ORANGE, color: '#170600' }}>
+          <div className="flex justify-between text-[11.5px]" style={b}><span>Gate 3</span><span>On time</span></div>
+          <div className="mt-2 text-[31px] leading-none" style={h}>22.15</div>
+          <div className="mt-1.5 text-[12px]" style={b}>Boarding from 20.45</div>
+        </div>
+        <div className="px-5 mt-4 flex flex-col gap-3">
+          {[[Bed, 'Cabin 214', 'Lower berth'], [Coffee, 'Breakfast', 'From 6.30, deck 7']].map(([Icon, t, s]) => (
+            <div key={t} className="flex items-center gap-3">
+              <span className="w-9 h-9 shrink-0 rounded-[11px] bg-white/12 flex items-center justify-center"><Icon size={16} /></span>
+              <div className="min-w-0"><div className="text-[14px] leading-snug truncate" style={h}>{t}</div><div className="text-[11.5px] opacity-65 truncate" style={b}>{s}</div></div>
             </div>
-          </div>
-        ))}
-      </div>
-      <div className="border-t border-border flex items-center justify-around py-3 text-muted-foreground">
-        {[Home, Search, Bell, User].map((Icon, i) => <Icon key={i} size={20} className={i === 0 ? 'text-primary' : undefined} />)}
-      </div>
-    </div>
-  );
-}
-
-function BusinessCard({ h, b }) {
-  return (
-    <div className="flex flex-col md:flex-row gap-6 items-center justify-center" style={{ perspective: 1200 }}>
-      <div data-layout-item className="w-[380px] max-w-full aspect-[1.75] rounded-xl bg-foreground text-background p-7 flex flex-col justify-between shadow-2xl">
-        <div className="text-[13px] tracking-[0.3em] uppercase opacity-70" style={b}>Studio</div>
-        <div>
-          <div className="text-[34px] leading-none" style={h}>Northwind</div>
-          <div className="text-[13px] opacity-70 mt-2" style={b}>Type & identity for curious brands</div>
-        </div>
-      </div>
-      <div data-layout-item className="w-[380px] max-w-full aspect-[1.75] rounded-xl bg-card border border-border p-7 flex flex-col justify-between shadow-xl">
-        <div>
-          <div className="text-[22px] leading-tight text-foreground" style={h}>Mara Okafor</div>
-          <div className="text-[13px] text-primary mt-1" style={b}>Lead Type Designer</div>
-        </div>
-        <div className="flex flex-col gap-1.5 text-[12px] text-muted-foreground" style={b}>
-          <span className="flex items-center gap-2"><Mail size={12} /> mara@northwind.studio</span>
-          <span className="flex items-center gap-2"><Phone size={12} /> +44 20 7946 0321</span>
-          <span className="flex items-center gap-2"><Globe size={12} /> northwind.studio</span>
-        </div>
-      </div>
-    </div>
-  );
-}
-
-function EventPoster({ h, b, text }) {
-  return (
-    <div data-layout-item className="mx-auto w-[440px] max-w-full aspect-[3/4] rounded-md bg-primary text-primary-foreground p-8 flex flex-col shadow-2xl overflow-hidden relative">
-      <div className="absolute -right-24 -top-24 w-72 h-72 rounded-full bg-primary-foreground/10" />
-      <div className="flex justify-between text-[12px] uppercase tracking-[0.25em] relative" style={b}>
-        <span>Vol. 07</span><span>Live</span>
-      </div>
-      <div className="flex-1 flex items-center relative">
-        <div className="text-[clamp(40px,7vw,68px)] leading-[0.95] [text-wrap:balance] break-words" style={h}>{text}</div>
-      </div>
-      <div className="grid grid-cols-2 gap-4 text-[13px] border-t border-primary-foreground/30 pt-4 relative" style={b}>
-        <div><div className="opacity-70 text-[11px] uppercase tracking-widest">When</div>Fri 14 Nov · 8pm</div>
-        <div><div className="opacity-70 text-[11px] uppercase tracking-widest">Where</div>The Letterpress Hall</div>
-      </div>
-    </div>
-  );
-}
-
-function Recipe({ h, b }) {
-  return (
-    <div data-layout-item className="mx-auto w-full max-w-[760px] rounded-2xl bg-card border border-border overflow-hidden shadow-lg grid md:grid-cols-[1fr_1.3fr]">
-      <div className="bg-gradient-to-br from-amber-300 via-orange-400 to-rose-500 min-h-[200px]" />
-      <div className="p-7">
-        <div className="text-[12px] uppercase tracking-widest text-primary mb-2" style={b}>Weeknight</div>
-        <h2 className="text-[32px] leading-[1.1] text-foreground mb-3" style={h}>Charred corn & chilli pasta</h2>
-        <div className="flex gap-4 text-[13px] text-muted-foreground mb-5" style={b}>
-          <span className="flex items-center gap-1.5"><Clock size={13} /> 25 min</span>
-          <span className="flex items-center gap-1.5"><Users size={13} /> Serves 4</span>
-          <span className="flex items-center gap-1.5"><Flame size={13} /> Medium</span>
-        </div>
-        <div className="text-[15px] text-foreground mb-2" style={h}>Ingredients</div>
-        <ul className="text-[14px] text-muted-foreground grid grid-cols-2 gap-x-4 gap-y-1 mb-5" style={b}>
-          {['400g rigatoni', '3 ears of corn', '1 red chilli', '2 cloves garlic', '50g parmesan', '1 lime'].map((i) => <li key={i}>· {i}</li>)}
-        </ul>
-        <div className="text-[15px] text-foreground mb-2" style={h}>Method</div>
-        <ol className="text-[14px] text-muted-foreground leading-relaxed list-decimal pl-4 flex flex-col gap-1" style={b}>
-          <li>Char the corn in a dry pan until blistered, then slice off the kernels.</li>
-          <li>Soften garlic and chilli in olive oil; add corn and a splash of pasta water.</li>
-          <li>Toss through the pasta with parmesan and a squeeze of lime.</li>
-        </ol>
-      </div>
-    </div>
-  );
-}
-
-function Newsletter({ h, b }) {
-  return (
-    <div className="mx-auto w-full max-w-[620px] rounded-xl border border-border bg-muted/40 p-3 sm:p-5">
-      <div className="flex items-center gap-2 text-[12px] text-muted-foreground mb-3 px-1" style={b}>
-        <Mail size={13} /> <span className="truncate">From: <span className="text-foreground">The Kerning Club</span> · Issue #42</span>
-      </div>
-      <div data-layout-item className="bg-card rounded-lg border border-border overflow-hidden">
-        <div className="px-8 pt-8 pb-6 border-b border-border text-center">
-          <div className="text-[12px] tracking-[0.3em] uppercase text-muted-foreground" style={b}>The Kerning Club</div>
-          <div className="text-[36px] leading-tight text-foreground mt-2" style={h}>Letters, weekly.</div>
-        </div>
-        <div className="px-8 py-6">
-          <h3 className="text-[22px] leading-snug text-foreground mb-2" style={h}>The comeback of the ink trap</h3>
-          <p className="text-[15px] text-muted-foreground leading-relaxed mb-4" style={b}>
-            Once a fix for spreading ink on cheap paper, ink traps are showing up in screen fonts again — this time as pure style. We look at five new releases that wear them proudly.
-          </p>
-          <button className="h-10 px-5 rounded-lg bg-primary text-primary-foreground text-[14px]" style={{ ...b, fontWeight: 600 }}>Read the issue</button>
-        </div>
-        <div className="px-8 py-4 bg-muted/50 text-[12px] text-muted-foreground flex items-center gap-2" style={b}>
-          <MapPin size={12} /> Sent from a very small studio · Unsubscribe
-        </div>
-      </div>
-    </div>
-  );
-}
-
-function BookCover({ h, b, text }) {
-  return (
-    <div className="flex items-end justify-center gap-6">
-      <div data-layout-item className="w-[300px] max-w-[70vw] aspect-[2/3] rounded-r-md rounded-l-sm bg-[#1d2a3a] text-[#f4ead8] shadow-2xl p-7 flex flex-col justify-between relative overflow-hidden">
-        <div className="absolute left-0 top-0 bottom-0 w-3 bg-black/25" />
-        <div className="text-[11px] tracking-[0.35em] uppercase text-[#e9b872]" style={b}>A Novel</div>
-        <div className="text-[clamp(28px,4vw,40px)] leading-[1.05] [text-wrap:balance] break-words" style={h}>{text}</div>
-        <div>
-          <div className="w-10 h-px bg-[#e9b872] mb-3" />
-          <div className="text-[14px] tracking-widest uppercase" style={b}>Imogen Hale</div>
-        </div>
-      </div>
-      <div data-layout-item className="hidden sm:flex w-[46px] aspect-[46/450] bg-[#1d2a3a] text-[#f4ead8] rounded-sm shadow-xl items-center justify-center">
-        <div className="-rotate-90 whitespace-nowrap text-[12px] tracking-[0.25em] uppercase" style={b}>Imogen Hale</div>
-      </div>
-    </div>
-  );
-}
-
-const VIEWS = { pricing: Pricing, app: MobileApp, card: BusinessCard, poster: EventPoster, recipe: Recipe, email: Newsletter, book: BookCover };
-
-const readLayout = () => {
-  try { return localStorage.getItem('jmt:layout') || 'pricing'; } catch { return 'pricing'; }
-};
-
-export default function LayoutsPreview({ pStyle, sStyle, text, revealKey }) {
-  const [layout, setLayout] = useState(readLayout);
-  const scope = useRef(null);
-
-  useEffect(() => {
-    try { localStorage.setItem('jmt:layout', layout); } catch { /* storage unavailable */ }
-    track('layout', { id: layout });
-  }, [layout]);
-
-  useGSAP(
-    () => {
-      if (prefersReducedMotion()) return;
-      gsap.from(gsap.utils.selector(scope)('[data-layout-item]'), {
-        opacity: 0, y: 18, duration: DUR.base, ease: EASE.out, stagger: 0.06,
-      });
-    },
-    { scope, dependencies: [layout, revealKey], revertOnUpdate: true }
-  );
-
-  // Heading and body faces, with the user's weight/tracking/axes/features
-  // but the template's own sizes and leading.
-  const h = { ...faceOf(pStyle), fontWeight: pStyle.fontWeight, letterSpacing: pStyle.letterSpacing };
-  const b = { ...faceOf(sStyle), fontWeight: sStyle.fontWeight, letterSpacing: sStyle.letterSpacing };
-  const View = VIEWS[layout] ?? Pricing;
-
-  return (
-    <div className="w-full flex flex-col gap-6 pb-44 lg:pb-6">
-      {/* One segmented strip — scrolls sideways on narrow screens instead of wrapping into a ragged pile. */}
-      <div className="-mx-4 px-4 lg:mx-0 lg:px-0 overflow-x-auto scrollbar-hide flex lg:justify-center">
-        <div role="tablist" aria-label="Layout" className="inline-flex shrink-0 p-1 gap-0.5 bg-muted rounded-full">
-          {LAYOUTS.map((l) => (
-            <button
-              key={l.id}
-              role="tab"
-              aria-selected={layout === l.id}
-              onClick={() => setLayout(l.id)}
-              className={cn(
-                'whitespace-nowrap text-[12px] px-3.5 py-1.5 rounded-full font-medium transition-all',
-                layout === l.id ? 'bg-background text-foreground shadow-sm' : 'text-muted-foreground hover:text-foreground'
-              )}
-            >
-              {l.label}
-            </button>
           ))}
         </div>
+        <div className="mt-auto flex justify-around py-3.5 border-t border-white/12">
+          {[Anchor, TicketIcon, User].map((Icon, i) => <Icon key={i} size={18} className={i ? 'opacity-50' : undefined} />)}
+        </div>
       </div>
-      <div ref={scope} key={layout} className="flex-1 flex items-center justify-center px-1">
-        <View h={h} b={b} text={text} />
-      </div>
+    </div>
+  );
+}
+
+function Card({ h, b }) {
+  return (
+    <div className="w-full h-full bg-white p-5 flex flex-col justify-between" style={{ color: NAVY }}>
+      <div><FitText max={22} fill={0.98} lineClassName="leading-[1.25]" style={h} watch={faceKey(h)}>Mara Okafor</FitText><div className="text-[12.5px]" style={{ ...b, color: '#c93a06' }}>Night captain</div></div>
+      <div className="text-[11.5px] leading-[1.5] opacity-75" style={b}>mara@nightferry.example<br />Mostly awake after 9pm</div>
+    </div>
+  );
+}
+
+function Tag({ h, b }) {
+  return (
+    <div className="w-full h-full px-4 pt-4 pb-4 flex flex-col items-center text-center" style={{ background: NAVY, color: CREAM }}>
+      <span className="w-5 h-5 rounded-full bg-background shadow-[0_0_0_4px_rgb(255_255_255/0.18)]" />
+      <div className="mt-auto w-full"><FitText max={58} fill={0.98} lineClassName="leading-[1.1]" style={h} watch={faceKey(h)}>214</FitText></div>
+      <div className="mt-1 text-[11.5px] leading-snug" style={b}>Wanted on voyage</div>
+    </div>
+  );
+}
+
+// Where each thing lies: its middle, its size and how it was put down.
+const THINGS = [
+  { id: 'book', label: 'Book cover', Body: Book, x: 150, y: 222, w: 214, h: 316, turn: -7, shape: 'rounded-l-[3px] rounded-r-[8px]' },
+  { id: 'poster', label: 'Poster', Body: Poster, x: 420, y: 290, w: 330, h: 470, turn: 2.5, shape: 'rounded-[4px]' },
+  { id: 'menu', label: 'Menu', Body: Menu, x: 768, y: 268, w: 268, h: 392, turn: -3.5, shape: 'rounded-[6px]' },
+  { id: 'app', label: 'Phone app', Body: Phone, x: 1072, y: 262, w: 234, h: 474, turn: 5, shape: 'rounded-[36px]' },
+  { id: 'ticket', label: 'Boarding pass', Body: Ticket, x: 226, y: 556, w: 392, h: 156, turn: -3, shape: 'rounded-[12px]' },
+  { id: 'card', label: 'Business card', Body: Card, x: 884, y: 578, w: 258, h: 150, turn: 4, shape: 'rounded-[6px]' },
+  { id: 'tag', label: 'Luggage tag', Body: Tag, x: 614, y: 560, w: 116, h: 196, turn: 13, shape: 'rounded-b-[12px] rounded-t-[34px]' },
+];
+
+// On phones, where they go by in a row: the poster first.
+const ROW_ORDER = [1, 3, 4, 2, 0, 5, 6].map((i) => THINGS[i]);
+
+/** One thing on the table: drag it about, click it for a closer look. */
+function Thing({ thing, scale, z, onLift, looking, someone, onLook, children }) {
+  const { w, h, turn, label, shape } = thing;
+  const x = useMotionValue(thing.x), y = useMotionValue(thing.y);
+  const rotate = useMotionValue(turn), size = useMotionValue(1);
+  const rest = useRef({ x: thing.x, y: thing.y });
+  const grab = useRef(null);
+
+  // Up to the light and back to where it was lying.
+  useEffect(() => {
+    const to = looking
+      ? { x: TABLE.w / 2, y: TABLE.h / 2, r: 0, s: Math.min((TABLE.h - 16) / h, 860 / w) }
+      : { ...rest.current, r: turn, s: 1 };
+    const pairs = [[x, to.x], [y, to.y], [rotate, to.r], [size, to.s]];
+    if (prefersReducedMotion()) { pairs.forEach(([v, t]) => v.jump(t)); return undefined; }
+    const runs = pairs.map(([v, t]) => animate(v, t, SPRING));
+    return () => runs.forEach((r) => r.stop());
+  }, [looking, h, w, turn, x, y, rotate, size]);
+
+  const down = (e) => {
+    if (e.button !== 0 || looking) return;
+    e.currentTarget.setPointerCapture(e.pointerId);
+    grab.current = { px: e.clientX, py: e.clientY, x: x.get(), y: y.get(), moved: false };
+    onLift();
+  };
+  const move = (e) => {
+    const g = grab.current;
+    if (!g) return;
+    const dx = e.clientX - g.px, dy = e.clientY - g.py;
+    if (!g.moved && Math.hypot(dx, dy) < 5) return;
+    if (!g.moved) { g.moved = true; animate(size, 1.03, SPRING); }
+    x.set(Math.min(TABLE.w - 40, Math.max(40, g.x + dx / scale)));
+    y.set(Math.min(TABLE.h - 30, Math.max(30, g.y + dy / scale)));
+  };
+  const up = () => {
+    if (!grab.current?.moved) return;
+    rest.current = { x: x.get(), y: y.get() };
+    animate(size, 1, SPRING);
+  };
+
+  return (
+    <motion.div
+      role="button"
+      tabIndex={someone && !looking ? -1 : 0}
+      aria-label={looking ? `Put the ${label.toLowerCase()} back` : `${label}, look closer`}
+      onPointerDown={down}
+      onPointerMove={move}
+      onPointerUp={up}
+      onPointerCancel={() => { up(); grab.current = null; }}
+      onClick={(e) => { const dragged = grab.current?.moved; grab.current = null; if (!dragged) onLook(); letGo(e); }}
+      onKeyDown={(e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); e.stopPropagation(); onLook(); } }}
+      style={{ x, y, rotate, scale: size, width: w, height: h, left: -w / 2, top: -h / 2, zIndex: looking ? 60 : z }}
+      className={cn('absolute select-none touch-none outline-none transition-opacity duration-300', looking ? 'cursor-zoom-out' : 'cursor-grab active:cursor-grabbing', someone && !looking && 'opacity-[0.08] pointer-events-none', shape)}
+    >
+      <div data-thing className={cn('w-full h-full overflow-hidden shadow-[0_1px_2px_rgb(0_0_0/0.12),0_18px_36px_-16px_rgb(0_0_0/0.4)] dark:shadow-[0_18px_40px_-14px_rgb(0_0_0/0.9)]', shape)}>{children}</div>
+      <span className={cn('absolute inset-0 pointer-events-none', shape, '[:focus-visible>&]:ring-2 ring-offset-4 ring-offset-background ring-foreground')} />
+    </motion.div>
+  );
+}
+
+/**
+ * The pair out in the world: everything one small company prints, laid on a
+ * table so it's taken in at once. The poster carries your own headline.
+ * Phones get the same things in a row to swipe through.
+ */
+export default function LayoutsPreview({ pStyle, sStyle, text, revealKey }) {
+  const boxRef = useRef(null);
+  const [fit, setFit] = useState(null); // { scale } on the table, or { row, height }
+  const [looking, setLooking] = useState(null);
+  const [order, setOrder] = useState(() => THINGS.map((t) => t.id));
+
+  useLayoutEffect(() => {
+    const el = boxRef.current;
+    const measure = () => {
+      const { clientWidth: w, clientHeight: h } = el;
+      if (window.matchMedia('(min-width: 1024px)').matches) setFit({ scale: Math.min(w / TABLE.w, h / TABLE.h, 1.35) });
+      else { setFit({ row: true, w, h }); setLooking(null); }
+    };
+    measure();
+    const ro = new ResizeObserver(measure);
+    ro.observe(el);
+    return () => ro.disconnect();
+  }, []);
+
+  useEffect(() => {
+    if (!looking) return undefined;
+    const onKey = (e) => { if (e.key === 'Escape') setLooking(null); };
+    window.addEventListener('keydown', onKey);
+    return () => window.removeEventListener('keydown', onKey);
+  }, [looking]);
+
+  const laid = !!fit;
+  useGSAP(() => {
+    if (!laid || prefersReducedMotion()) return;
+    // Dealt onto the table, one after another.
+    gsap.from('[data-thing]', { opacity: 0, y: 46, rotate: (i) => (i % 2 ? 7 : -7), scale: 1.06, duration: 0.6, ease: 'power3.out', stagger: 0.05, clearProps: 'transform,opacity' });
+  }, { scope: boxRef, dependencies: [laid, revealKey], revertOnUpdate: true });
+
+  const look = useCallback((id) => {
+    setLooking((now) => (now ? null : id));
+    track('layout', { id });
+  }, []);
+
+  const passBy = (e) => {
+    const { scrollLeft, clientWidth, children } = e.currentTarget;
+    const middle = scrollLeft + clientWidth / 2;
+    const i = [...children].findIndex((c) => c.offsetLeft <= middle && c.offsetLeft + c.offsetWidth >= middle);
+    if (i >= 0) track('layout', { id: ROW_ORDER[i].id });
+  };
+
+  // The faces with your weight, spacing, axes and features; the sizes are
+  // each thing's own.
+  const h = { ...faceOf(pStyle), fontWeight: pStyle.fontWeight, letterSpacing: pStyle.letterSpacing };
+  const b = { ...faceOf(sStyle), fontWeight: sStyle.fontWeight, letterSpacing: sStyle.letterSpacing };
+
+  return (
+    <div ref={boxRef} className="relative w-full h-[calc(100dvh-190px)] lg:h-[calc(100dvh-178px)] min-h-[420px]">
+      {fit?.row && (
+        <div onScroll={passBy} className="absolute -inset-x-4 inset-y-0 flex items-center gap-7 overflow-x-auto snap-x snap-mandatory scrollbar-hide px-[12vw]" aria-label="Things set in this pair" role="list">
+          {ROW_ORDER.map(({ id, label, Body, w, h: tall, shape }) => {
+            const k = Math.min((fit.w * 0.82) / w, (fit.h - 60) / tall, 1.35);
+            return (
+              <div key={id} role="listitem" aria-label={label} className="shrink-0 snap-center" style={{ width: w * k, height: tall * k }}>
+                <div style={{ width: w, height: tall, scale: k, transformOrigin: '0 0' }}>
+                  <div data-thing className={cn('w-full h-full overflow-hidden shadow-[0_18px_36px_-16px_rgb(0_0_0/0.4)]', shape)}><Body h={h} b={b} text={text} /></div>
+                </div>
+              </div>
+            );
+          })}
+        </div>
+      )}
+      {fit?.scale && (
+        <div className="absolute left-1/2 top-1/2" style={{ width: TABLE.w, height: TABLE.h, transform: `translate(-50%, -50%) scale(${fit.scale})` }}>
+          {looking && <button type="button" aria-label="Put it back" onClick={() => setLooking(null)} className="absolute -inset-[50vw] z-50 cursor-zoom-out" />}
+          {THINGS.map((t) => (
+            <Thing
+              key={t.id}
+              thing={t}
+              scale={fit.scale}
+              z={order.indexOf(t.id) + 1}
+              onLift={() => setOrder((o) => [...o.filter((id) => id !== t.id), t.id])}
+              looking={looking === t.id}
+              someone={!!looking}
+              onLook={() => look(t.id)}
+            >
+              <t.Body h={h} b={b} text={text} />
+            </Thing>
+          ))}
+        </div>
+      )}
     </div>
   );
 }

@@ -13,7 +13,8 @@ try {
       options[key] = args[i + 1];
     }
     const metadata = JSON.parse(await readFile(new URL('../public/font-metadata.json', import.meta.url), 'utf8'));
-    const pairs = recommendPairs(metadata, options).map(agentHandoff);
+    const character = JSON.parse(await readFile(new URL('../public/font-character.json', import.meta.url), 'utf8'));
+    const pairs = recommendPairs(metadata, { ...options, character }).map(agentHandoff);
     console.log(JSON.stringify({ schemaVersion: 1, pairs, warnings: pairs.length ? [] : ['No pair satisfies these requirements. Relax a constraint.'] }, null, 2));
     if (!pairs.length) process.exitCode = 2;
   }

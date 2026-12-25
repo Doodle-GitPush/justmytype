@@ -2,7 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFile } from 'node:fs/promises';
 import { execFileSync, spawnSync } from 'node:child_process';
-import { recommendPairs, agentHandoff } from '../src/lib/recommendations.mjs';
+import { recommendPairs, agentHandoff, resolveBrief } from '../src/lib/recommendations.mjs';
 const data = JSON.parse(await readFile(new URL('../public/font-metadata.json', import.meta.url)));
 const meta = name => data.find(f => f.family === name);
 test('deterministic, diverse recommendations use real body weights', () => {
@@ -53,4 +53,25 @@ test('CLI produces JSON and returns nonzero for malformed input', () => {
   const invalid = spawnSync(process.execPath, [script, '--project', 'invalid']);
   assert.equal(invalid.status, 1);
   assert.ok(JSON.parse(invalid.stderr).error);
+});
+
+const character = JSON.parse(await readFile(new URL('../public/font-character.json', import.meta.url)));
+const styled = (family, style) => [...character.fonts[family][3]].some(c => character.styles[c.charCodeAt(0) - 65].startsWith(style));
+const headings = (brief, extra) => recommendPairs(data, { brief, character, limit: 6, ...extra }).map(p => p.heading);
+test('a brief is read for tones, subjects, styles and refusals', () => {
+  assert.deepEqual(resolveBrief({ brief: 'An elegant site for an architecture studio' }).heard, ['elegant', 'architecture']);
+  assert.deepEqual(resolveBrief({ brief: 'A bank, but not corporate or too serious' }).heard, ['law and finance']);
+  assert.deepEqual(resolveBrief({ brief: 'sans serif' }).heard, ['sans']);
+  assert.deepEqual(resolveBrief({ brief: 'the application was appalling' }).heard, []);
+});
+test('ratings steer the headings', () => {
+  assert.ok(headings('Heavy metal gig').some(f => styled(f, 'Theme/Blackletter')));
+  assert.ok(headings('1920s art deco bar').some(f => styled(f, 'Theme/Art Deco')));
+  assert.ok(headings('Wedding invitations').some(f => styled(f, 'Script/Formal')));
+  headings('A law firm').forEach(f => assert.ok(!styled(f, 'Theme/') && !styled(f, 'Script/'), f));
+  headings('modern but no serifs').forEach(f => assert.notEqual(meta(f).category, 'Serif'));
+});
+test('longer shortlists extend shorter ones', () => {
+  const brief = 'a warm bakery';
+  assert.deepEqual(headings(brief, { limit: 12 }).slice(0, 4), headings(brief, { limit: 4 }));
 });

@@ -109,11 +109,13 @@ React 19 · Vite 7 · Tailwind v4 (CSS-first `@theme`) · shadcn/Radix · GSAP 3
 ## Match a project brief
 
 Open **Match a brief** to describe the project, choose its surface,
-language subset and creative direction, then select **Find my font pairs**.
-Preview a recommendation in the existing editor; Tune filters and font locks
-constrain the shortlist. **From brief** infers a mood from supported keywords.
-Recommendations explain their reasoning; they are metadata heuristics rather
-than measured quality scores. The existing Generate Pair flow remains available
+language subset and creative direction; pairs re-sort as you type. Click one to
+set it on the page. Filters and font locks constrain the shortlist. The brief is
+read for tones ("elegant"), subjects ("bakery") and styles ("slab"), including
+what you don't want ("not corporate"), and matched against how each font is rated
+to feel. Rebuild those ratings with `scripts/build-font-character.mjs`.
+Recommendations explain their reasoning; they are heuristics rather than
+measured quality scores. The existing Generate Pair flow remains available
 for exploratory combinations. Open **Bring your pair to life** to use the
 existing animation studio with the selected fonts.
 

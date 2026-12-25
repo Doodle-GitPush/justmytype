@@ -1,4 +1,5 @@
 import { FONT_METADATA } from '../data/fonts';
+import { CURATED } from './curatedPairs.mjs';
 
 /**
  * The pairing engine behind Generate Pair.
@@ -28,50 +29,7 @@ export const MOODS = [
 ];
 
 // Known-good pairings, each tagged with the moods it suits.
-const CURATED = [
-  ['Playfair Display', 'Source Sans 3', ['editorial', 'luxury']],
-  ['Fraunces', 'Inter', ['editorial']],
-  ['DM Serif Display', 'DM Sans', ['editorial', 'luxury']],
-  ['Cormorant Garamond', 'Proza Libre', ['luxury', 'editorial']],
-  ['Libre Baskerville', 'Montserrat', ['editorial']],
-  ['EB Garamond', 'Karla', ['editorial']],
-  ['Lora', 'Merriweather Sans', ['editorial']],
-  ['Crimson Pro', 'Work Sans', ['editorial']],
-  ['Newsreader', 'Figtree', ['editorial']],
-  ['Instrument Serif', 'Instrument Sans', ['editorial', 'luxury']],
-  ['Bodoni Moda', 'Jost', ['luxury']],
-  ['Cinzel', 'Raleway', ['luxury']],
-  ['Italiana', 'Manrope', ['luxury']],
-  ['Marcellus', 'Mulish', ['luxury']],
-  ['Space Grotesk', 'IBM Plex Sans', ['tech']],
-  ['Sora', 'Inter', ['tech']],
-  ['Manrope', 'JetBrains Mono', ['tech']],
-  ['Syne', 'Inter', ['tech']],
-  ['Archivo', 'Space Mono', ['tech', 'retro']],
-  ['Outfit', 'Source Sans 3', ['tech']],
-  ['Unbounded', 'Plus Jakarta Sans', ['tech', 'playful']],
-  ['Chakra Petch', 'Rubik', ['tech']],
-  ['Bricolage Grotesque', 'Figtree', ['playful', 'tech']],
-  ['Fredoka', 'Nunito', ['playful']],
-  ['Baloo 2', 'Quicksand', ['playful']],
-  ['Lilita One', 'Nunito Sans', ['playful']],
-  ['Pacifico', 'Poppins', ['playful', 'retro']],
-  ['Bowlby One', 'Urbanist', ['playful']],
-  ['Titan One', 'Varela Round', ['playful']],
-  ['Shrikhand', 'Karla', ['retro', 'playful']],
-  ['Bebas Neue', 'Montserrat', ['tech', 'retro']],
-  ['Anton', 'Roboto', ['retro']],
-  ['Abril Fatface', 'Lato', ['retro', 'editorial']],
-  ['Alfa Slab One', 'Open Sans', ['retro']],
-  ['Righteous', 'Poppins', ['retro', 'playful']],
-  ['Rye', 'Lora', ['retro']],
-  ['Monoton', 'Barlow', ['retro']],
-  ['Oswald', 'Merriweather', ['editorial', 'retro']],
-  ['Poppins', 'Lora', ['any']],
-  ['Montserrat', 'Merriweather', ['any']],
-  ['Raleway', 'Roboto Slab', ['any']],
-  ['Work Sans', 'Source Serif 4', ['any']],
-];
+
 
 let metaCache = { source: null, map: new Map() };
 const metaMap = () => {

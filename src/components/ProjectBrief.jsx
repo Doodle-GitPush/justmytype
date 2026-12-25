@@ -3,6 +3,7 @@ import { animate, motion, useMotionValue, useSpring, useTransform, useVelocity }
 import { ArrowUpRight, Check, Copy, Sparkles, X } from 'lucide-react';
 import { FONT_METADATA } from '../data/fonts';
 import { MOOD_OPTIONS } from '../data/moodOptions';
+import fontCharacter from '../lib/fontCharacter';
 import { previewFont, readyPreview } from '../lib/fontLoader';
 import { LANGUAGES, PROJECTS, agentHandoff, recommendPairs, resolveBrief } from '../lib/recommendations.mjs';
 import { prefersReducedMotion } from '@/lib/gsap';
@@ -89,12 +90,13 @@ function Named({ family, className }) {
   return <span className={cn('block truncate transition-opacity duration-200', !face && 'opacity-40', className)} style={face ? { fontFamily: face } : undefined}>{family}</span>;
 }
 
-function Match({ pair, selected, onApply, onCopy, copied }) {
+function Match({ pair, why, selected, onApply, onCopy, copied }) {
   return (
     <div className={cn('dial-row group relative rounded-[14px] transition-colors', selected ? 'bg-foreground text-background' : 'bg-muted hover:bg-foreground/10')}>
       <button type="button" onClick={(e) => { onApply(); letGo(e); }} aria-pressed={selected} aria-label={`${pair.heading} with ${pair.body}`} className={cn('w-full text-left rounded-[14px] pl-3 pr-11 py-2.5', FOCUS)}>
         <Named family={pair.heading} className="text-[21px] leading-[1.35]" />
         <Named family={pair.body} className="text-[13.5px] leading-[1.45] opacity-70" />
+        {why && <span className="block mt-1 text-[11.5px] leading-snug opacity-60">{why}</span>}
       </button>
       <button
         type="button"
@@ -135,7 +137,15 @@ export default function ProjectBrief({ open, onClose, mood, setMood, pool, prima
   const [limit, setLimit] = useState(FEW);
   const [copied, setCopied] = useState(null);
   const [error, setError] = useState('');
+  const [character, setCharacter] = useState(); // undefined until it's here, null if it won't be
   const boxRef = useRef(null);
+
+  useEffect(() => {
+    if (!open || character) return undefined;
+    let alive = true;
+    fontCharacter().then((c) => { if (alive) setCharacter(c); });
+    return () => { alive = false; };
+  }, [open, character]);
 
   useEffect(() => {
     const t = setTimeout(() => setRead(brief), 220);
@@ -151,10 +161,11 @@ export default function ProjectBrief({ open, onClose, mood, setMood, pool, prima
   // match would reshuffle the list under the pointer.
   const lockedHeading = primaryLocked ? primaryFont : undefined;
   const lockedBody = secondaryLocked ? secondaryFont : undefined;
-  const pairs = useMemo(() => (open
-    ? recommendPairs(FONT_METADATA.filter((f) => f.family !== 'Wanted Sans'), { brief: read, project, language, mood, pool, lockedHeading, lockedBody, limit: limit + 1 })
-    : []), [open, read, project, language, mood, pool, lockedHeading, lockedBody, limit]);
-  const heard = resolveBrief({ brief: read, mood }).mood;
+  const ready = character !== undefined;
+  const pairs = useMemo(() => (open && ready
+    ? recommendPairs(FONT_METADATA.filter((f) => f.family !== 'Wanted Sans'), { character, brief: read, project, language, mood, pool, lockedHeading, lockedBody, limit: limit + 1 })
+    : []), [open, ready, character, read, project, language, mood, pool, lockedHeading, lockedBody, limit]);
+  const { heard } = resolveBrief({ brief: read });
 
   const copy = async (pair, key) => {
     try {
@@ -196,10 +207,10 @@ export default function ProjectBrief({ open, onClose, mood, setMood, pool, prima
           <DialSelect label="Language" groups={LANGUAGE_GROUPS} value={language} onChange={change(setLanguage)} />
         </div>
 
-        <Group title="Direction" value={mood !== 'any' ? nameOf(mood) : heard !== 'any' ? `Reads as ${nameOf(heard).toLowerCase()}` : 'From the brief'}>
+        <Group title="Direction" value={mood !== 'any' ? nameOf(mood) : heard.length ? `Heard: ${heard.slice(0, 3).join(', ')}` : 'From the brief'}>
           <DialSegmented name="Direction" options={DIRECTIONS} value={mood} onChange={change(setMood)} />
-          {mood === 'any' && read.trim().length > 12 && heard === 'any' && (
-            <p className="px-0.5 text-[11.5px] leading-snug text-muted-foreground">No direction in there yet. Pick one, or add a word like elegant, playful, tech, editorial or vintage.</p>
+          {mood === 'any' && read.trim().length > 12 && !heard.length && (
+            <p className="px-0.5 text-[11.5px] leading-snug text-muted-foreground">Nothing to go on yet. Say what it’s for, like a bakery or a law firm, or how it should feel, like calm, bold or handmade.</p>
           )}
         </Group>
 
@@ -207,16 +218,16 @@ export default function ProjectBrief({ open, onClose, mood, setMood, pool, prima
           <div aria-live="polite" className="flex flex-col gap-1.5">
             {pairs.slice(0, limit).map((p) => {
               const key = `${p.heading}|${p.body}`;
-              return <Match key={key} pair={p} selected={p.heading === primaryFont && p.body === secondaryFont} onApply={() => onApply(p)} onCopy={() => copy(p, key)} copied={copied === key} />;
+              return <Match key={key} pair={p} why={/comes across/.test(p.reasons[0]) ? p.reasons[0].replace(`${p.heading} comes across as `, '').replace(/^./, (c) => c.toUpperCase()).replace(/\.$/, '') : null} selected={p.heading === primaryFont && p.body === secondaryFont} onApply={() => onApply(p)} onCopy={() => copy(p, key)} copied={copied === key} />;
             })}
-            {!pairs.length && <p className="px-0.5 text-[12.5px] leading-snug text-muted-foreground">Nothing fits all of that. Try another language, unlock a font or clear your filters.</p>}
+            {ready && !pairs.length && <p className="px-0.5 text-[12.5px] leading-snug text-muted-foreground">Nothing fits all of that. Try another language, unlock a font or clear your filters.</p>}
             {pairs.length > limit && limit < 16 && (
               <button type="button" onClick={(e) => { setLimit((n) => n + 4); letGo(e); }} className={cn(ROW, FOCUS, 'bg-transparent ring-1 ring-inset ring-border text-foreground/70 hover:text-foreground hover:bg-muted transition-colors')}>Show more</button>
             )}
           </div>
           {error && <p role="alert" className="px-0.5 text-[11.5px] text-destructive">{error}</p>}
           <p className="px-0.5 pt-0.5 text-[11px] leading-snug text-muted-foreground">
-            Works from keywords in your brief, and keeps to your filters and locks.{language !== 'latin' && ` Fonts for ${LANGUAGE_NAMES[language]} may still miss the odd character.`}
+            Goes by the words in your brief and how each font is rated to feel. Keeps to your filters and locks.{language !== 'latin' && ` Fonts for ${LANGUAGE_NAMES[language]} may still miss the odd character.`}
           </p>
         </Group>
 
