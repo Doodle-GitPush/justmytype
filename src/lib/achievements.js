@@ -51,6 +51,7 @@ export const ACHIEVEMENTS = [
   { id: 'motion-export', title: "Director's Cut", desc: 'Export a motion clip', progress: (s) => [count(s, 'motion-export'), 1] },
   { id: 'poster', title: 'Poster Child', desc: 'Export a poster', progress: (s) => [count(s, 'poster-export'), 1] },
   { id: 'lab', title: 'Mad Typographer', desc: 'Export a Letter Lab piece', progress: (s) => [count(s, 'lab-export'), 1] },
+  { id: 'maker', title: 'Type Founder', desc: 'Make a font of your own', progress: (s) => [count(s, 'font-made'), 1] },
   { id: 'kern-1', title: 'Kern Rookie', desc: 'Finish a kerning game', progress: (s) => [count(s, 'kern-game'), 1] },
   { id: 'kern-90', title: 'Keen Eye', desc: 'Score 90+ on a kerning word', progress: (s) => [Math.min(90, best(s, 'kern')), 90] },
   { id: 'kern-97', title: 'Optical Genius', desc: 'Score 97+ on a kerning word', progress: (s) => [Math.min(97, best(s, 'kern')), 97] },

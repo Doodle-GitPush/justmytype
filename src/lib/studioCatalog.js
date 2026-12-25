@@ -1,4 +1,4 @@
-import { Sparkles, Frame, Grid3x3, MoveHorizontal, Heart } from 'lucide-react';
+import { Sparkles, Frame, Grid3x3, MoveHorizontal, Heart, PenTool } from 'lucide-react';
 
 /**
  * Every studio and game, described once. The Studio home, the
@@ -13,6 +13,7 @@ export const STUDIO_SECTIONS = {
     items: [
       { id: 'animate', label: 'Animate', desc: 'Over twenty kinetic effects. Export MP4, GIF or a still.', teaser: 'Animate this pair', icon: Sparkles },
       { id: 'poster', label: 'Poster', desc: 'Layer, rotate, outline and blend type.', teaser: 'Make a poster', icon: Frame },
+      { id: 'maker', label: 'Font Maker', desc: 'Shape one letter and the alphabet follows. Download a real font.', teaser: 'Make your own font', icon: PenTool },
       { id: 'lab', label: 'Letter Lab', desc: 'Grids, rings, waves and masks made of letters.', teaser: 'Build a letter pattern', icon: Grid3x3 },
     ],
   },

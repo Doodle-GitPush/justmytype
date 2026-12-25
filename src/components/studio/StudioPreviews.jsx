@@ -1,5 +1,6 @@
 import { useEffect, useRef } from 'react';
 import { stack } from '../../lib/typeStyles';
+import { setLine } from '../../lib/fontMaker.mjs';
 import { drawLab, labDefaults, LAB_W } from '../../lib/letterLab';
 
 /**
@@ -48,6 +49,20 @@ export function PosterPreview({ font, secondary, weight, text }) {
                 </span>
                 <span className="text-[6px] text-[#ff7a45]" style={{ fontFamily: stack(secondary) }}>JustMyType</span>
             </div>
+        </div>
+    );
+}
+
+const MADE = [{ weight: 40, ends: 'round' }, { weight: 104, contrast: 72, serif: 34 }, { weight: 150, ends: 'round', form: 'modular' }]
+    .map((all) => setLine({ all }, 'Rag'));
+
+/** Font Maker — one word, drawn by the maker three ways. */
+export function MakerPreview() {
+    return (
+        <div className="h-full flex items-center justify-center gap-7 sm:gap-9 text-foreground" aria-hidden="true">
+            {MADE.map(({ d, width }) => (
+                <svg key={d.length} viewBox={`0 -760 ${Math.round(width)} 990`} className="h-[62px]"><path d={d} fill="currentColor" /></svg>
+            ))}
         </div>
     );
 }

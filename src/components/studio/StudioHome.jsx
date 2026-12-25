@@ -5,11 +5,12 @@ import { STUDIO_SECTIONS } from '../../lib/studioCatalog';
 import { ACHIEVEMENTS, useAchievements } from '../../lib/achievements';
 import { stack } from '../../lib/typeStyles';
 import ModeSwitch from './ModeSwitch';
-import { AnimatePreview, PosterPreview, LabPreview, KernPreview, MatchPreview } from './StudioPreviews';
+import { AnimatePreview, PosterPreview, MakerPreview, LabPreview, KernPreview, MatchPreview } from './StudioPreviews';
 
 const PREVIEWS = {
     animate: AnimatePreview,
     poster: PosterPreview,
+    maker: MakerPreview,
     lab: LabPreview,
     kern: KernPreview,
     match: MatchPreview,
@@ -79,14 +80,14 @@ export default function StudioHome({
                         <h1 className="text-[28px] sm:text-[40px] font-semibold tracking-tight leading-[1.05]">{current.title}</h1>
                         <p className="mt-2 text-[14px] text-muted-foreground">
                             {section === 'create' ? (
-                                <>Everything here uses <span className="text-foreground" style={{ fontFamily: stack(primaryFont) }}>{primaryFont}</span> and <span className="text-foreground" style={{ fontFamily: stack(secondaryFont) }}>{secondaryFont}</span>, your current pair.</>
+                                <>Animate, Poster and Letter Lab use <span className="text-foreground" style={{ fontFamily: stack(primaryFont) }}>{primaryFont}</span> and <span className="text-foreground" style={{ fontFamily: stack(secondaryFont) }}>{secondaryFont}</span>, your current pair.</>
                             ) : (
                                 <>Quick games that sharpen how you see type — and quietly unlock achievements.</>
                             )}
                         </p>
                     </div>
 
-                    <div ref={gridRef} className="grid gap-3 sm:gap-4 sm:grid-cols-3">
+                    <div ref={gridRef} className={`grid gap-3 sm:gap-4 ${section === 'create' ? 'sm:grid-cols-2' : 'sm:grid-cols-3'}`}>
                         {current.items.map((item) => {
                             const Preview = PREVIEWS[item.id];
                             const Icon = item.icon;

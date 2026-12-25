@@ -119,6 +119,15 @@ measured quality scores. The existing Generate Pair flow remains available
 for exploratory combinations. Open **Bring your pair to life** to use the
 existing animation studio with the selected fonts.
 
+## Font Maker
+
+In the studio, **Font Maker** builds an alphabet from strokes. Drag the handles
+on a letter (or the sliders) and every letter follows; **Just "a"** keeps a
+change to one. Parts can be added to one letter or all of them. The result
+downloads as an OpenType font or goes straight in as the heading. Letters are
+drawn in `src/lib/fontMaker.mjs` and written out by `src/lib/fontFile.js`.
+There is no kerning yet, and the design is kept in this browser only.
+
 ## Agent integration
 
 ```sh

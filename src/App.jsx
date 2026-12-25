@@ -12,7 +12,7 @@ import AchievementsPanel from './components/AchievementsPanel';
 import Presence from './components/motion/Presence';
 import Preloader from './components/Preloader';
 import { TABS } from './data/constants';
-import { FONTS, fetchAllFonts } from './data/fonts';
+import { FONTS, fetchAllFonts, loadCustomFont } from './data/fonts';
 import { SAMPLE } from './data/content';
 import { loadFont, whenFontReady, familyQuery } from './lib/fontLoader';
 import { fallbackFor, fxStyle, textStyle, CONTROL_DEFAULTS } from './lib/typeStyles';
@@ -28,6 +28,7 @@ import { Analytics } from "@vercel/analytics/react";
 // none of the first paint.
 const AnimateStudio = lazy(() => import('./components/AnimateStudio'));
 const PosterStudio = lazy(() => import('./components/PosterStudio'));
+const FontMaker = lazy(() => import('./components/FontMaker'));
 const LabStudio = lazy(() => import('./components/LabStudio'));
 const KernGame = lazy(() => import('./components/KernGame'));
 const MatchGame = lazy(() => import('./components/MatchGame'));
@@ -180,6 +181,18 @@ export default function App() {
   const [fontToast, setFontToast] = useState(null);
   const handleFontAdded = (family) => {
     setFontToast(`${family} added and set as Primary`);
+    setTimeout(() => setFontToast(null), 4000);
+  };
+
+  // Fresh from the Font Maker: straight in as the heading, one weight.
+  const applyMadeFont = async (file) => {
+    const family = await loadCustomFont(file);
+    setPrimaryFont(family);
+    setPrimaryControls((c) => ({ ...c, weight: 400 }));
+    setPrimaryLocked(false);
+    setEditTarget(null);
+    setStudio(null);
+    setFontToast(`${family} is now your heading`);
     setTimeout(() => setFontToast(null), 4000);
   };
 
@@ -538,6 +551,7 @@ ${rule('.body', secondaryFont, secondaryControls, bodyLineHeight)}`;
             onExit={exitStudio}
           />
         )}
+        {booted && studio === 'maker' && <FontMaker onExit={exitStudio} onUse={applyMadeFont} />}
         {booted && studio === 'lab' && (
           <LabStudio
             primaryFont={primaryFont}
