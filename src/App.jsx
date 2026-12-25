@@ -763,6 +763,7 @@ ${rule('.body', secondaryFont, secondaryControls, bodyLineHeight)}`;
           value={activeTab}
           onChange={(id) => { if (id !== activeTab) setEditTarget(null); setActiveTab(id); }}
           tucked={!!editing}
+          still={briefOpen}
         />
 
         <TypeDock

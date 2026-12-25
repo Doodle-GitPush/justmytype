@@ -38,11 +38,13 @@ function Row({ tab: { label, icon: Icon }, i, open }) {
  * Filters panel instead.
  *
  * `tucked` slides it away on narrower windows while the type editor is open
- * and the type has moved over to this side.
+ * and the type has moved over to this side. `still` keeps it to its icons,
+ * for when there's a panel right beside it.
  */
-export default function ViewRail({ value, onChange, tucked }) {
+export default function ViewRail({ value, onChange, tucked, still }) {
   const index = Math.max(0, TABS.findIndex((t) => t.id === value));
-  const [open, setOpen] = useState(false);
+  const [near, setNear] = useState(false);
+  const open = near && !still;
   const [dragging, setDragging] = useState(false);
   const wait = useRef(0);
   const press = useRef(null);
@@ -87,7 +89,7 @@ export default function ViewRail({ value, onChange, tucked }) {
   const openSoon = (on) => {
     clearTimeout(wait.current);
     // A beat before opening, so passing over it doesn't set it off.
-    wait.current = setTimeout(() => setOpen(on), on ? 70 : 0);
+    wait.current = setTimeout(() => setNear(on), on ? 70 : 0);
   };
   useEffect(() => () => clearTimeout(wait.current), []);
 
@@ -164,6 +166,7 @@ export default function ViewRail({ value, onChange, tucked }) {
               role="radio"
               aria-checked={i === index}
               aria-label={tab.label}
+              title={still ? tab.label : undefined}
               tabIndex={i === index ? 0 : -1}
               onClick={(e) => { onChange(tab.id); letGo(e); }}
               className={cn('w-full h-10 rounded-[20px] flex items-center text-foreground/60 hover:text-foreground transition-colors duration-200', FOCUS)}
